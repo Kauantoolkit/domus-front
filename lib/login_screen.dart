@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:my_new_app/services/api_service.dart';
+import 'package:my_new_app/register_screen.dart';
+// Importa o arquivo de cores com nomes genéricos
+import 'package:my_new_app/utils/app_colors.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -11,11 +14,11 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final ApiService _apiService = ApiService();
   final _formKey = GlobalKey<FormState>();
-  final _emailController =
-      TextEditingController(); // Alterado para _emailController
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _isLoading = false;
+  bool _isPasswordVisible = false;
 
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
@@ -25,21 +28,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
       try {
         final loginResponse = await _apiService.login(
-          _emailController.text, // Alterado para _emailController.text
+          _emailController.text,
           _passwordController.text,
         );
 
         if (mounted) {
-          // TODO: Salvar o token e navegar para a tela inicial
           _apiService.setAuthToken(loginResponse.token);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Login bem-sucedido! Token: ${loginResponse.token}',
-              ),
-            ),
-          );
-          Navigator.of(context).pop();
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Login bem-sucedido!')));
+          // Example: Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage()));
         }
       } catch (e) {
         if (mounted) {
@@ -59,7 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose(); // Alterado para _emailController
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -67,40 +65,62 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // A AppBar vai mostrar o botão de voltar automaticamente
+      // quando a tela de login não for a primeira na pilha.
       appBar: AppBar(
-        title: const Text('Login'),
-        backgroundColor: Colors.blueAccent,
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        iconTheme: IconThemeData(color: AppColors.onBackground),
       ),
+      backgroundColor: AppColors.background,
       body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 30),
           child: Form(
             key: _formKey,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                const Text(
-                  'Fazer Login',
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Logo no topo
+                SizedBox(
+                  height: 120,
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Entrar',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blueAccent,
+                    color: AppColors.onBackground,
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 40),
                 TextFormField(
-                  controller:
-                      _emailController, // Alterado para _emailController
-                  decoration: const InputDecoration(
-                    labelText: 'Email', // Alterado para "Email"
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(
-                      Icons.email,
-                    ), // Alterado para ícone de email
+                  controller: _emailController,
+                  style: const TextStyle(color: Colors.black),
+                  decoration: InputDecoration(
+                    labelText: 'Email',
+                    labelStyle: TextStyle(color: AppColors.inputLabel),
+                    filled: true,
+                    fillColor: AppColors.inputFieldBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.blueAccent),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Por favor, insira o seu email'; // Mensagem alterada
+                      return 'Por favor, insira o email';
                     }
                     return null;
                   },
@@ -108,39 +128,93 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Palavra-passe',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.lock),
+                  obscureText: !_isPasswordVisible,
+                  style: const TextStyle(color: Colors.black),
+                  decoration: InputDecoration(
+                    labelText: 'Senha',
+                    labelStyle: TextStyle(color: AppColors.inputLabel),
+                    filled: true,
+                    fillColor: AppColors.inputFieldBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.blueAccent),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible
+                            ? Icons.visibility
+                            : Icons.visibility_off,
+                        color: Colors.black54,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Por favor, insira a palavra-passe';
+                      return 'Por favor, insira a senha';
                     }
                     return null;
                   },
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 10),
+                // Botão "Esqueci minha senha"
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {
+                      // Implementar lógica de "Esqueci minha senha"
+                    },
+                    child: Text(
+                      'Esqueci minha senha?',
+                      style: TextStyle(color: AppColors.onBackground),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
                 _isLoading
-                    ? const CircularProgressIndicator()
+                    ? const Center(child: CircularProgressIndicator())
                     : ElevatedButton(
                         onPressed: _handleLogin,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blueAccent,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 50,
-                            vertical: 15,
-                          ),
+                          backgroundColor: AppColors.accent,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(30),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Entrar',
-                          style: TextStyle(color: Colors.white, fontSize: 18),
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: AppColors.onAccent,
+                          ),
                         ),
                       ),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const RegisterScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Criar uma nova conta',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: AppColors.onBackground,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:my_new_app/services/api_service.dart';
+// Importa o arquivo de cores
+import 'package:my_new_app/utils/app_colors.dart';
+import 'package:my_new_app/login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -11,14 +14,14 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final ApiService _apiService = ApiService();
   final _formKey = GlobalKey<FormState>();
-  final _nameController =
-      TextEditingController(); // Alterado para _nameController
-  final _emailController =
-      TextEditingController(); // Novo controller para email
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
   bool _isLoading = false;
+  // Variável para controlar a visibilidade da senha foi adicionada
+  bool _isPasswordVisible = false;
 
   Future<void> _handleRegister() async {
     if (_formKey.currentState!.validate()) {
@@ -28,9 +31,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       try {
         await _apiService.register(
-          _nameController.text, // Nome do utilizador
-          _emailController.text, // Email do utilizador
-          _passwordController.text, // Palavra-passe
+          _nameController.text,
+          _emailController.text,
+          _passwordController.text,
         );
 
         if (mounted) {
@@ -66,112 +69,230 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Usa a nova constante AppColors.background
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Registro'),
-        backgroundColor: Colors.green,
-      ),
+      backgroundColor: AppColors.background,
       body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 30),
           child: Form(
             key: _formKey,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                const Text(
-                  'Criar Nova Conta',
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Logo no topo (mesmo lugar da tela login)
+                SizedBox(
+                  height: 120,
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Registrar Conta',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: Colors.green,
+                    // Usa a nova constante AppColors.onBackground
+                    color: AppColors.onBackground,
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 40),
+
                 TextFormField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
+                  style: const TextStyle(
+                    color: Colors.black,
+                  ), // Input text color
+                  decoration: InputDecoration(
                     labelText: 'Nome',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.person),
+                    // Usa a nova constante AppColors.inputLabel
+                    labelStyle: TextStyle(color: AppColors.inputLabel),
+                    filled: true,
+                    // Usa a nova constante AppColors.inputFieldBackground
+                    fillColor: AppColors.inputFieldBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.blueAccent),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Por favor, insira o seu nome';
+                      return 'Por favor, insira o nome';
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: 20),
+
                 TextFormField(
                   controller: _emailController,
-                  decoration: const InputDecoration(
+                  style: const TextStyle(
+                    color: Colors.black,
+                  ), // Input text color
+                  decoration: InputDecoration(
                     labelText: 'Email',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.email),
+                    // Usa a nova constante AppColors.inputLabel
+                    labelStyle: TextStyle(color: AppColors.inputLabel),
+                    filled: true,
+                    // Usa a nova constante AppColors.inputFieldBackground
+                    fillColor: AppColors.inputFieldBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.blueAccent),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Por favor, insira o seu email';
+                      return 'Por favor, insira o email';
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: 20),
+
                 TextFormField(
                   controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Palavra-passe',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.lock),
+                  obscureText: !_isPasswordVisible,
+                  style: const TextStyle(
+                    color: Colors.black,
+                  ), // Input text color
+                  decoration: InputDecoration(
+                    labelText: 'Senha',
+                    // Usa a nova constante AppColors.inputLabel
+                    labelStyle: TextStyle(color: AppColors.inputLabel),
+                    filled: true,
+                    // Usa a nova constante AppColors.inputFieldBackground
+                    fillColor: AppColors.inputFieldBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.blueAccent),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible
+                            ? Icons.visibility
+                            : Icons.visibility_off,
+                        color: Colors.black54,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Por favor, insira a palavra-passe';
+                      return 'Por favor, insira a senha';
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: 20),
+
                 TextFormField(
                   controller: _confirmPasswordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirmar Palavra-passe',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.lock),
+                  obscureText: !_isPasswordVisible,
+                  style: const TextStyle(
+                    color: Colors.black,
+                  ), // Input text color
+                  decoration: InputDecoration(
+                    labelText: 'Confirmar Senha',
+                    // Usa a nova constante AppColors.inputLabel
+                    labelStyle: TextStyle(color: AppColors.inputLabel),
+                    filled: true,
+                    // Usa a nova constante AppColors.inputFieldBackground
+                    fillColor: AppColors.inputFieldBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.blueAccent),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible
+                            ? Icons.visibility
+                            : Icons.visibility_off,
+                        color: Colors.black54,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Por favor, confirme a sua palavra-passe';
+                      return 'Por favor, confirme a senha';
                     }
                     if (value != _passwordController.text) {
-                      return 'As palavras-passe não coincidem';
+                      return 'As senhas não coincidem';
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: 30),
+
                 _isLoading
-                    ? const CircularProgressIndicator()
+                    ? const Center(child: CircularProgressIndicator())
                     : ElevatedButton(
                         onPressed: _handleRegister,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 50,
-                            vertical: 15,
-                          ),
+                          // Usa a nova constante AppColors.accent
+                          backgroundColor: AppColors.accent,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(30),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Registrar',
-                          style: TextStyle(color: Colors.white, fontSize: 18),
+                          style: TextStyle(
+                            fontSize: 18,
+                            // Usa a nova constante AppColors.onAccent
+                            color: AppColors.onAccent,
+                          ),
                         ),
                       ),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: () {
+                    // Mudei para pushReplacement para garantir que a tela de registro seja substituída pela de login.
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (context) => const LoginScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Já tenho conta',
+                    // Usa a nova constante AppColors.onBackground
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: AppColors.onBackground,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
