@@ -1,84 +1,191 @@
-import 'dart:convert';
-import 'package:dio/dio.dart'; // Importe o pacote dio
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:my_new_app/models/chat.dart';
+import 'package:my_new_app/models/user.dart';
+import 'package:my_new_app/models/message.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class LoginResponse {
-  final String token;
-  // Outros campos da resposta de login, se houver
-  LoginResponse({required this.token});
-}
+// Classe ApiService para gerenciar o token de autenticação e as chamadas de API
+class ApiService extends ChangeNotifier {
+  static const String _baseUrl = 'http://localhost:8080/api';
+  static const String _webSocketBaseUrl = 'ws://localhost:8080';
 
-class ApiService {
-  static const String _baseUrl = 'http://localhost:8080/api/auth';
+  static const String _authTokenKey = 'auth_token';
+  static const String _userIdKey = 'user_id';
+
   final Dio _dio;
   String? _authToken;
+  String? _userId;
 
   ApiService() : _dio = Dio() {
-    // Adicione o LogInterceptor para imprimir detalhes da requisição e resposta
-    // Isso fornece uma visão global de todas as chamadas HTTP
     _dio.interceptors.add(
-      LogInterceptor(
-        requestBody: true, // Imprime o corpo da requisição
-        responseBody: true, // Imprime o corpo da resposta
-      ),
+      LogInterceptor(requestBody: true, responseBody: true),
     );
+    _loadAuthData();
   }
 
-  // Define o token após o login
-  void setAuthToken(String token) {
+  Future<void> _saveAuthData(String? token, String? userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (token != null && userId != null) {
+      await prefs.setString(_authTokenKey, token);
+      await prefs.setString(_userIdKey, userId);
+    } else {
+      await prefs.remove(_authTokenKey);
+      await prefs.remove(_userIdKey);
+    }
+  }
+
+  Future<void> _loadAuthData() async {
+    final prefs = await SharedPreferences.getInstance();
+    _authToken = prefs.getString(_authTokenKey);
+    _userId = prefs.getString(_userIdKey);
+    notifyListeners();
+  }
+
+  void setAuthData(String? token, String? userId) {
     _authToken = token;
+    _userId = userId;
+    _saveAuthData(token, userId);
+    notifyListeners();
   }
 
-  // Obtém o token para usar em requisições autenticadas
-  String? getAuthToken() {
-    return _authToken;
-  }
+  String? getAuthToken() => _authToken;
+  String? getUserId() => _userId;
 
-  Future<LoginResponse> login(String email, String password) async {
-    final url = '$_baseUrl/login';
-    final body = {
-      'email': email, // O campo 'email' é esperado pelo backend
-      'senha': password, // O campo 'senha' é esperado pelo backend
-    };
+  String getWebSocketUrl() => '$_webSocketBaseUrl/ws';
+
+  Future<Map<String, dynamic>> login(String email, String password) async {
+    final url = '$_baseUrl/auth/login';
+    final body = {'email': email, 'senha': password};
 
     try {
       final response = await _dio.post(url, data: body);
-
       if (response.statusCode == 200) {
         final data = response.data;
-        return LoginResponse(token: data['token']);
+        setAuthData(data['token'], data['id'].toString());
+        return data;
       } else {
         throw Exception('Falha na autenticação: ${response.statusCode}');
       }
     } on DioException catch (e) {
-      // Dio lança DioException para erros HTTP
       throw Exception(
         'Falha na autenticação: ${e.response?.statusCode ?? 'Desconhecido'}',
       );
-    } catch (e) {
-      throw Exception('Erro ao tentar conectar com o servidor: $e');
     }
   }
 
+  /// ✅ CORREÇÃO: Método de registro adicionado novamente
   Future<void> register(String name, String email, String password) async {
-    final url = '$_baseUrl/register';
-    final body = {
-      'nome': name, // O campo 'nome' é esperado pelo backend
-      'email': email, // O campo 'email' é esperado pelo backend
-      'senha': password, // O campo 'senha' é esperado pelo backend
-    };
+    final url = '$_baseUrl/auth/register';
+    final body = {'nome': name, 'email': email, 'senha': password};
 
     try {
       final response = await _dio.post(url, data: body);
-
       if (response.statusCode != 201) {
         throw Exception('Falha no registro: ${response.statusCode}');
       }
     } on DioException catch (e) {
       throw Exception(
-        'Falha no registro: ${e.response?.statusCode ?? 'Desconhecido'}',
+        'Falha no registro: ${e.response?.data['message'] ?? 'Desconhecido'}',
       );
-    } catch (e) {
-      throw Exception('Erro ao tentar conectar com o servidor: $e');
+    }
+  }
+
+  Future<List<Chat>> fetchChats() async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/v1/chats';
+    try {
+      final response = await _dio.get(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data;
+        return data.map((json) => Chat.fromJson(json)).toList();
+      } else {
+        throw Exception('Falha ao carregar conversas: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  Future<List<User>> fetchUsers() async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/users';
+    try {
+      final response = await _dio.get(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data;
+        return data.map((json) => User.fromJson(json)).toList();
+      } else {
+        throw Exception('Falha ao carregar usuários: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  Future<int?> getOrCreateChatWithUser({required String otherUserId}) async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    try {
+      final response = await _dio.get(
+        '$_baseUrl/v1/chats/users/$otherUserId',
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> data = response.data;
+        return data['chatId'] as int;
+      } else {
+        return null;
+      }
+    } on DioException catch (e) {
+      print('Erro ao obter/criar o chat: ${e.response?.data}');
+      return null;
+    }
+  }
+
+  Future<List<Message>> fetchChatMessages(int chatId) async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/v1/chats/$chatId/mensagens';
+    try {
+      final response = await _dio.get(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data;
+        return data.map((json) => Message.fromJson(json)).toList();
+      } else {
+        throw Exception('Falha ao carregar mensagens: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
     }
   }
 }

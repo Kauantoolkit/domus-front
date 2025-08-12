@@ -1,49 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:my_new_app/services/api_service.dart';
-import 'package:my_new_app/register_screen.dart';
-// Importa o arquivo de cores com nomes genéricos
+// Importa o arquivo de cores
 import 'package:my_new_app/utils/app_colors.dart';
+import 'login_screen.dart';
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _RegisterScreenState extends State<RegisterScreen> {
   final ApiService _apiService = ApiService();
   final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   bool _isLoading = false;
+  // Variável para controlar a visibilidade da senha foi adicionada
   bool _isPasswordVisible = false;
 
-  Future<void> _handleLogin() async {
+  Future<void> _handleRegister() async {
     if (_formKey.currentState!.validate()) {
       setState(() {
         _isLoading = true;
       });
 
       try {
-        final loginResponse = await _apiService.login(
+        await _apiService.register(
+          _nameController.text,
           _emailController.text,
           _passwordController.text,
         );
 
         if (mounted) {
-          _apiService.setAuthToken(loginResponse.token);
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Login bem-sucedido!')));
-          // Example: Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage()));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Registro concluído com sucesso!')),
+          );
+          Navigator.of(context).pop();
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text('Falha no login: $e')));
+          ).showSnackBar(SnackBar(content: Text('Falha no registro: $e')));
         }
       } finally {
         if (mounted) {
@@ -57,21 +60,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Usa a nova constante AppColors.background
     return Scaffold(
-      // A AppBar vai mostrar o botão de voltar automaticamente
-      // quando a tela de login não for a primeira na pilha.
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        iconTheme: IconThemeData(color: AppColors.onBackground),
-      ),
       backgroundColor: AppColors.background,
       body: Center(
         child: SingleChildScrollView(
@@ -82,7 +81,7 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Logo no topo
+                // Logo no topo (mesmo lugar da tela login)
                 SizedBox(
                   height: 120,
                   child: Image.asset(
@@ -92,22 +91,58 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Entrar',
+                  'Registrar Conta',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
+                    // Usa a nova constante AppColors.onBackground
                     color: AppColors.onBackground,
                   ),
                 ),
                 const SizedBox(height: 40),
+
                 TextFormField(
-                  controller: _emailController,
-                  style: const TextStyle(color: Colors.black),
+                  controller: _nameController,
+                  style: const TextStyle(
+                    color: Colors.black,
+                  ), // Input text color
                   decoration: InputDecoration(
-                    labelText: 'Email',
+                    labelText: 'Nome',
+                    // Usa a nova constante AppColors.inputLabel
                     labelStyle: TextStyle(color: AppColors.inputLabel),
                     filled: true,
+                    // Usa a nova constante AppColors.inputFieldBackground
+                    fillColor: AppColors.inputFieldBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.blueAccent),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Por favor, insira o nome';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 20),
+
+                TextFormField(
+                  controller: _emailController,
+                  style: const TextStyle(
+                    color: Colors.black,
+                  ), // Input text color
+                  decoration: InputDecoration(
+                    labelText: 'Email',
+                    // Usa a nova constante AppColors.inputLabel
+                    labelStyle: TextStyle(color: AppColors.inputLabel),
+                    filled: true,
+                    // Usa a nova constante AppColors.inputFieldBackground
                     fillColor: AppColors.inputFieldBackground,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -126,14 +161,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
                 const SizedBox(height: 20),
+
                 TextFormField(
                   controller: _passwordController,
                   obscureText: !_isPasswordVisible,
-                  style: const TextStyle(color: Colors.black),
+                  style: const TextStyle(
+                    color: Colors.black,
+                  ), // Input text color
                   decoration: InputDecoration(
                     labelText: 'Senha',
+                    // Usa a nova constante AppColors.inputLabel
                     labelStyle: TextStyle(color: AppColors.inputLabel),
                     filled: true,
+                    // Usa a nova constante AppColors.inputFieldBackground
                     fillColor: AppColors.inputFieldBackground,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -164,26 +204,61 @@ class _LoginScreenState extends State<LoginScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 10),
-                // Botão "Esqueci minha senha"
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () {
-                      // Implementar lógica de "Esqueci minha senha"
-                    },
-                    child: Text(
-                      'Esqueci minha senha?',
-                      style: TextStyle(color: AppColors.onBackground),
+                const SizedBox(height: 20),
+
+                TextFormField(
+                  controller: _confirmPasswordController,
+                  obscureText: !_isPasswordVisible,
+                  style: const TextStyle(
+                    color: Colors.black,
+                  ), // Input text color
+                  decoration: InputDecoration(
+                    labelText: 'Confirmar Senha',
+                    // Usa a nova constante AppColors.inputLabel
+                    labelStyle: TextStyle(color: AppColors.inputLabel),
+                    filled: true,
+                    // Usa a nova constante AppColors.inputFieldBackground
+                    fillColor: AppColors.inputFieldBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.blueAccent),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible
+                            ? Icons.visibility
+                            : Icons.visibility_off,
+                        color: Colors.black54,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
                     ),
                   ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Por favor, confirme a senha';
+                    }
+                    if (value != _passwordController.text) {
+                      return 'As senhas não coincidem';
+                    }
+                    return null;
+                  },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 30),
+
                 _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : ElevatedButton(
-                        onPressed: _handleLogin,
+                        onPressed: _handleRegister,
                         style: ElevatedButton.styleFrom(
+                          // Usa a nova constante AppColors.accent
                           backgroundColor: AppColors.accent,
                           padding: const EdgeInsets.symmetric(vertical: 15),
                           shape: RoundedRectangleBorder(
@@ -191,9 +266,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         child: Text(
-                          'Entrar',
+                          'Registrar',
                           style: TextStyle(
                             fontSize: 18,
+                            // Usa a nova constante AppColors.onAccent
                             color: AppColors.onAccent,
                           ),
                         ),
@@ -201,14 +277,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 20),
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).push(
+                    // Mudei para pushReplacement para garantir que a tela de registro seja substituída pela de login.
+                    Navigator.of(context).pushReplacement(
                       MaterialPageRoute(
-                        builder: (context) => const RegisterScreen(),
+                        builder: (context) => const LoginScreen(),
                       ),
                     );
                   },
                   child: Text(
-                    'Criar uma nova conta',
+                    'Já tenho conta',
+                    // Usa a nova constante AppColors.onBackground
                     style: TextStyle(
                       fontSize: 16,
                       color: AppColors.onBackground,
