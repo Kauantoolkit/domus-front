@@ -1,3 +1,5 @@
+// Arquivo: lib/services/api_service.dart
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:my_new_app/models/chat.dart';
@@ -12,10 +14,12 @@ class ApiService extends ChangeNotifier {
 
   static const String _authTokenKey = 'auth_token';
   static const String _userIdKey = 'user_id';
+  static const String _userNameKey = 'user_name'; // ✅ NOVO: Chave para o nome
 
   final Dio _dio;
   String? _authToken;
   String? _userId;
+  String? _userName; // ✅ NOVO: Campo para o nome
 
   ApiService() : _dio = Dio() {
     _dio.interceptors.add(
@@ -24,14 +28,20 @@ class ApiService extends ChangeNotifier {
     _loadAuthData();
   }
 
-  Future<void> _saveAuthData(String? token, String? userId) async {
+  Future<void> _saveAuthData(
+    String? token,
+    String? userId,
+    String? userName,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
-    if (token != null && userId != null) {
+    if (token != null && userId != null && userName != null) {
       await prefs.setString(_authTokenKey, token);
       await prefs.setString(_userIdKey, userId);
+      await prefs.setString(_userNameKey, userName);
     } else {
       await prefs.remove(_authTokenKey);
       await prefs.remove(_userIdKey);
+      await prefs.remove(_userNameKey);
     }
   }
 
@@ -39,18 +49,21 @@ class ApiService extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _authToken = prefs.getString(_authTokenKey);
     _userId = prefs.getString(_userIdKey);
+    _userName = prefs.getString(_userNameKey); // ✅ NOVO: Carrega o nome
     notifyListeners();
   }
 
-  void setAuthData(String? token, String? userId) {
+  void setAuthData(String? token, String? userId, String? userName) {
     _authToken = token;
     _userId = userId;
-    _saveAuthData(token, userId);
+    _userName = userName; // ✅ NOVO: Define o nome
+    _saveAuthData(token, userId, userName);
     notifyListeners();
   }
 
   String? getAuthToken() => _authToken;
   String? getUserId() => _userId;
+  String? getUserName() => _userName; // ✅ NOVO: Retorna o nome
 
   String getWebSocketUrl() => '$_webSocketBaseUrl/ws';
 
@@ -62,7 +75,7 @@ class ApiService extends ChangeNotifier {
       final response = await _dio.post(url, data: body);
       if (response.statusCode == 200) {
         final data = response.data;
-        setAuthData(data['token'], data['id'].toString());
+        setAuthData(data['token'], data['id'].toString(), data['nome']);
         return data;
       } else {
         throw Exception('Falha na autenticação: ${response.statusCode}');
@@ -177,7 +190,6 @@ class ApiService extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
-        // ✅ CORREÇÃO: Inverte a lista para que a mensagem mais antiga fique no topo
         return data
             .map((json) => Message.fromJson(json))
             .toList()

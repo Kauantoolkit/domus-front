@@ -6,6 +6,7 @@ import 'package:stomp_dart_client/stomp_config.dart';
 import 'package:stomp_dart_client/stomp_frame.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart'; // Importa a biblioteca para gerar um ID único
 
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/models/message.dart';
@@ -16,6 +17,7 @@ class ChatProvider with ChangeNotifier {
   final ApiService _apiService;
   final String _otherUserId;
   final String? _currentUserId;
+  final String? _currentUserName;
 
   final TextEditingController messageController = TextEditingController();
   final ScrollController scrollController = ScrollController();
@@ -30,7 +32,8 @@ class ChatProvider with ChangeNotifier {
   ChatProvider({required ApiService apiService, required String otherUserId})
     : _apiService = apiService,
       _otherUserId = otherUserId,
-      _currentUserId = apiService.getUserId() {
+      _currentUserId = apiService.getUserId(),
+      _currentUserName = apiService.getUserName() {
     _initChat();
     messageController.addListener(() {
       notifyListeners();
@@ -116,21 +119,27 @@ class ChatProvider with ChangeNotifier {
             print('DEBUG (RECEBIDO): Corpo da mensagem: ${frame.body}');
             final Map<String, dynamic> json = jsonDecode(frame.body!);
 
-            // ✅ CORREÇÃO: Passando o campo 'remetenteNome' do JSON para o modelo.
-            // Isso evita a falha 'Null' is not a subtype of 'String'.
-            final message = Message.fromJson({
-              'senderId': json['remetenteId'].toString(),
-              'receiverId': _currentUserId,
-              'text': json['conteudo'],
-              'timestamp': DateTime.parse(
-                json['dataEnvio'],
-              ).millisecondsSinceEpoch,
-              // Adicione esta linha se seu modelo Message espera um nome do remetente
-              // e a chave no seu modelo se chama 'senderName'
-              // 'senderName': json['remetenteNome'],
-            });
+            final receivedMessage = Message(
+              senderId: json['remetenteId'].toString(),
+              text: json['conteudo'] as String?,
+              imageUrl: json['imageUrl'] as String?,
+              senderName: json['remetenteNome'] as String? ?? 'Desconhecido',
+              receiverId: _currentUserId!,
+              timestamp: DateTime.parse(json['dataEnvio']),
+              localId: json['localId'] as String?,
+            );
 
-            _messages.insert(0, message);
+            final localIndex = _messages.indexWhere(
+              (msg) =>
+                  msg.localId != null && msg.localId == receivedMessage.localId,
+            );
+
+            if (localIndex != -1) {
+              _messages[localIndex] = receivedMessage;
+            } else {
+              _messages.insert(0, receivedMessage);
+            }
+
             notifyListeners();
             _scrollToBottom();
           } catch (e) {
@@ -173,16 +182,31 @@ class ChatProvider with ChangeNotifier {
     }
 
     final String messageText = messageController.text;
+    final localId = const Uuid().v4();
+
+    final temporaryMessage = Message(
+      senderId: _currentUserId!,
+      text: messageText,
+      senderName: _currentUserName ?? 'Eu',
+      receiverId: _otherUserId,
+      timestamp: DateTime.now(),
+      localId: localId,
+    );
+    _messages.insert(0, temporaryMessage);
+
     messageController.clear();
+    notifyListeners();
+    _scrollToBottom();
 
     final messagePayload = {
+      'localId': localId,
       'remetenteId': _currentUserId,
       'conteudo': messageText.trim(),
       'dataEnvio': DateTime.now().toIso8601String(),
     };
 
     _stompClient?.send(
-      destination: '/app/chat/$_chatId',
+      destination: '/app/chat',
       body: json.encode(messagePayload),
     );
   }
@@ -190,11 +214,7 @@ class ChatProvider with ChangeNotifier {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (scrollController.hasClients) {
-        scrollController.animateTo(
-          scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
+        scrollController.jumpTo(scrollController.position.minScrollExtent);
       }
     });
   }

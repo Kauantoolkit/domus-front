@@ -66,11 +66,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
-              // Limpa os dados de autenticação e navega para a tela de login
+              // ✅ CORREÇÃO: Limpa todos os dados de autenticação (token, userId e userName) e navega para a tela de login
               Provider.of<ApiService>(
                 context,
                 listen: false,
-              ).setAuthData(null, null);
+              ).setAuthData(null, null, null);
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (context) => const LoginScreen()),
               );

@@ -5,46 +5,44 @@
 /// Este modelo foi aprimorado para suportar tanto mensagens de texto
 /// quanto mensagens que contêm uma imagem.
 class Message {
-  final String? id; // Opcional: ID da mensagem
-  // ✅ CORREÇÃO: O campo 'text' agora é String?, permitindo valores nulos.
+  final String? id; // Opcional: ID da mensagem do servidor
   final String? text;
   final String senderId;
+  final String senderName;
   final String receiverId;
   final DateTime timestamp;
   final bool isRead;
-  // ✅ ADICIONADO: Campo para armazenar o URL da imagem. É String? para ser opcional.
   final String? imageUrl;
+  final String?
+  localId; // ✅ NOVO: ID local para identificar mensagens temporárias
 
   /// Construtor para criar uma nova instância de `Message`.
   Message({
     this.id,
     this.text,
     required this.senderId,
+    required this.senderName,
     required this.receiverId,
     required this.timestamp,
     this.isRead = false,
-    this.imageUrl, // Adicionado ao construtor
+    this.imageUrl,
+    this.localId, // ✅ NOVO: Adicionado ao construtor
   });
 
   /// Construtor de fábrica para criar uma instância de `Message` a partir de um `Map` (JSON).
   factory Message.fromJson(Map<String, dynamic> json) {
     return Message(
       id: json['id']?.toString(),
-      // ✅ CORREÇÃO: Usa 'as String?' para lidar com valores nulos.
-      // A chave do back-end é 'conteudo'.
       text: json['conteudo'] as String?,
-      // ✅ ADICIONADO: Mapeia o campo 'imageUrl' do back-end.
-      // Assumindo que a chave no JSON é 'imageUrl' ou similar.
-      // Se a chave for diferente, você precisará ajustá-la aqui.
       imageUrl: json['imageUrl'] as String?,
-      // A chave do back-end é 'remetenteId'.
-      senderId: json['remetenteId'].toString(),
-      // Como o back-end não retorna 'receiverId', mantemos o valor padrão.
-      receiverId: '',
-      // A chave do back-end é 'dataEnvio'.
-      timestamp: DateTime.parse(json['dataEnvio']),
-      // Como o back-end não retorna 'isRead', mantemos o valor padrão.
-      isRead: false,
+      senderId: (json['remetenteId'] ?? '0').toString(),
+      senderName: json['remetenteNome'] as String? ?? '',
+      receiverId: '', // Mantém o valor padrão pois não é retornado pelo backend
+      timestamp: json['dataEnvio'] != null
+          ? DateTime.parse(json['dataEnvio'])
+          : DateTime.now(),
+      isRead: false, // Mantém o valor padrão
+      localId: json['localId'] as String?, // ✅ NOVO: Extrai o localId do JSON
     );
   }
 
@@ -53,12 +51,13 @@ class Message {
     return {
       if (id != null) 'id': id,
       'text': text,
-      // ✅ CORREÇÃO: Não usamos mais 'sender.toJson()', apenas 'senderId'.
       'senderId': senderId,
+      'senderName': senderName,
       'receiverId': receiverId,
       'timestamp': timestamp.toIso8601String(),
       'isRead': isRead,
-      'imageUrl': imageUrl, // Adicionado ao JSON
+      'imageUrl': imageUrl,
+      // O localId não precisa ser serializado para o servidor, apenas o servidor retorna ele
     };
   }
 
@@ -67,19 +66,23 @@ class Message {
     String? id,
     String? text,
     String? senderId,
+    String? senderName,
     String? receiverId,
     DateTime? timestamp,
     bool? isRead,
     String? imageUrl,
+    String? localId,
   }) {
     return Message(
       id: id ?? this.id,
       text: text ?? this.text,
       senderId: senderId ?? this.senderId,
+      senderName: senderName ?? this.senderName,
       receiverId: receiverId ?? this.receiverId,
       timestamp: timestamp ?? this.timestamp,
       isRead: isRead ?? this.isRead,
-      imageUrl: imageUrl ?? this.imageUrl, // Adicionado ao copyWith
+      imageUrl: imageUrl ?? this.imageUrl,
+      localId: localId ?? this.localId,
     );
   }
 }

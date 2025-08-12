@@ -78,8 +78,19 @@ class ChatScreen extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
+              // ✅ CORREÇÃO: Cor da bolha agora depende do remetente
               color: isMe ? AppColors.accent : Colors.grey[300],
-              borderRadius: BorderRadius.circular(20),
+              // ✅ CORREÇÃO: Bordas da bolha agora dependem do remetente
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(20),
+                topRight: const Radius.circular(20),
+                bottomLeft: isMe
+                    ? const Radius.circular(20)
+                    : const Radius.circular(5),
+                bottomRight: isMe
+                    ? const Radius.circular(5)
+                    : const Radius.circular(20),
+              ),
             ),
             // Usa uma Column para lidar com a imagem e o texto.
             child: Column(
