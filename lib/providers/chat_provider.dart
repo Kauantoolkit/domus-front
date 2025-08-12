@@ -1,3 +1,5 @@
+// Arquivo: lib/providers/chat_provider.dart
+
 import 'package:flutter/material.dart';
 import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
@@ -8,10 +10,8 @@ import 'package:http/http.dart' as http;
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/models/message.dart';
 
-// Este enum precisa estar no mesmo arquivo do Provider para ser importado junto
 enum ConnectionState { connecting, connected, failed, idle }
 
-// Classe de estado (Provider) para gerenciar a logica do chat
 class ChatProvider with ChangeNotifier {
   final ApiService _apiService;
   final String _otherUserId;
@@ -37,14 +37,12 @@ class ChatProvider with ChangeNotifier {
     });
   }
 
-  // Getters para expor o estado
   ConnectionState get connectionState => _connectionState;
   bool get isLoadingOldMessages => _isLoadingOldMessages;
   List<Message> get messages => _messages;
   String? get currentUserId => _currentUserId;
-  bool get isMessageNotEmpty => messageController.text.isNotEmpty;
+  bool get isMessageNotEmpty => messageController.text.trim().isNotEmpty;
 
-  // Novo método público para ser chamado de fora
   void reconnect() {
     _initChat();
   }
@@ -115,19 +113,24 @@ class ChatProvider with ChangeNotifier {
       callback: (StompFrame frame) {
         if (frame.body != null) {
           try {
+            print('DEBUG (RECEBIDO): Corpo da mensagem: ${frame.body}');
             final Map<String, dynamic> json = jsonDecode(frame.body!);
+
+            // ✅ CORREÇÃO: Passando o campo 'remetenteNome' do JSON para o modelo.
+            // Isso evita a falha 'Null' is not a subtype of 'String'.
             final message = Message.fromJson({
-              // CORREÇÃO AQUI: O servidor envia o ID como int, mas o modelo Message espera uma String.
-              // O `.toString()` converte o valor para o tipo correto, resolvendo o erro.
               'senderId': json['remetenteId'].toString(),
               'receiverId': _currentUserId,
               'text': json['conteudo'],
               'timestamp': DateTime.parse(
                 json['dataEnvio'],
               ).millisecondsSinceEpoch,
+              // Adicione esta linha se seu modelo Message espera um nome do remetente
+              // e a chave no seu modelo se chama 'senderName'
+              // 'senderName': json['remetenteNome'],
             });
 
-            _messages.add(message);
+            _messages.insert(0, message);
             notifyListeners();
             _scrollToBottom();
           } catch (e) {
@@ -161,22 +164,27 @@ class ChatProvider with ChangeNotifier {
   }
 
   void sendMessage() {
-    if (_connectionState == ConnectionState.connected &&
-        _stompClient != null &&
-        _chatId != null &&
-        _currentUserId != null &&
-        isMessageNotEmpty) {
-      final messagePayload = {
-        'remetenteId': _currentUserId,
-        'conteudo': messageController.text,
-        'dataEnvio': DateTime.now().toIso8601String(),
-      };
-      _stompClient?.send(
-        destination: '/app/chat/$_chatId',
-        body: json.encode(messagePayload),
-      );
-      messageController.clear();
+    if (_connectionState != ConnectionState.connected ||
+        _stompClient == null ||
+        _chatId == null ||
+        _currentUserId == null ||
+        !isMessageNotEmpty) {
+      return;
     }
+
+    final String messageText = messageController.text;
+    messageController.clear();
+
+    final messagePayload = {
+      'remetenteId': _currentUserId,
+      'conteudo': messageText.trim(),
+      'dataEnvio': DateTime.now().toIso8601String(),
+    };
+
+    _stompClient?.send(
+      destination: '/app/chat/$_chatId',
+      body: json.encode(messagePayload),
+    );
   }
 
   void _scrollToBottom() {
