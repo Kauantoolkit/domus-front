@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/models/message.dart';
 
-// Enum para representar o estado da conexao do WebSocket
+// Este enum precisa estar no mesmo arquivo do Provider para ser importado junto
 enum ConnectionState { connecting, connected, failed, idle }
 
 // Classe de estado (Provider) para gerenciar a logica do chat
@@ -17,7 +17,6 @@ class ChatProvider with ChangeNotifier {
   final String _otherUserId;
   final String? _currentUserId;
 
-  // Controlador de texto agora e gerenciado pelo provider
   final TextEditingController messageController = TextEditingController();
   final ScrollController scrollController = ScrollController();
 
@@ -33,7 +32,6 @@ class ChatProvider with ChangeNotifier {
       _otherUserId = otherUserId,
       _currentUserId = apiService.getUserId() {
     _initChat();
-    // Adiciona listener para notificar quando o texto muda
     messageController.addListener(() {
       notifyListeners();
     });
@@ -46,7 +44,11 @@ class ChatProvider with ChangeNotifier {
   String? get currentUserId => _currentUserId;
   bool get isMessageNotEmpty => messageController.text.isNotEmpty;
 
-  // Inicializa o chat buscando ou criando e depois conectando
+  // Novo método público para ser chamado de fora
+  void reconnect() {
+    _initChat();
+  }
+
   void _initChat() async {
     if (_currentUserId == null) {
       _connectionState = ConnectionState.failed;
@@ -76,7 +78,6 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-  // Conecta ao WebSocket
   void _connectToWebSocket() {
     if (_stompClient?.isActive == true || _chatId == null) {
       return;
@@ -104,7 +105,6 @@ class ChatProvider with ChangeNotifier {
     _stompClient?.activate();
   }
 
-  // Logica de conexao bem-sucedida
   void _onConnect(StompFrame frame) {
     _connectionState = ConnectionState.connected;
     notifyListeners();
@@ -117,7 +117,9 @@ class ChatProvider with ChangeNotifier {
           try {
             final Map<String, dynamic> json = jsonDecode(frame.body!);
             final message = Message.fromJson({
-              'senderId': json['remetenteId'],
+              // CORREÇÃO AQUI: O servidor envia o ID como int, mas o modelo Message espera uma String.
+              // O `.toString()` converte o valor para o tipo correto, resolvendo o erro.
+              'senderId': json['remetenteId'].toString(),
               'receiverId': _currentUserId,
               'text': json['conteudo'],
               'timestamp': DateTime.parse(
@@ -136,7 +138,6 @@ class ChatProvider with ChangeNotifier {
     );
   }
 
-  // Carrega mensagens antigas da API REST
   void _fetchOldMessages() async {
     if (_chatId == null || _isLoadingOldMessages) {
       return;
@@ -159,7 +160,6 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-  // Envia uma nova mensagem
   void sendMessage() {
     if (_connectionState == ConnectionState.connected &&
         _stompClient != null &&
@@ -179,7 +179,6 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-  // Rola a lista de mensagens para o final
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (scrollController.hasClients) {

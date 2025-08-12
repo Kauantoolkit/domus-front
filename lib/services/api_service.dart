@@ -74,7 +74,6 @@ class ApiService extends ChangeNotifier {
     }
   }
 
-  /// ✅ CORREÇÃO: Método de registro adicionado novamente
   Future<void> register(String name, String email, String password) async {
     final url = '$_baseUrl/auth/register';
     final body = {'nome': name, 'email': email, 'senha': password};
@@ -178,9 +177,42 @@ class ApiService extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
-        return data.map((json) => Message.fromJson(json)).toList();
+        // ✅ CORREÇÃO: Inverte a lista para que a mensagem mais antiga fique no topo
+        return data
+            .map((json) => Message.fromJson(json))
+            .toList()
+            .reversed
+            .toList();
       } else {
         throw Exception('Falha ao carregar mensagens: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  // ✅ NOVO MÉTODO: Envia a mensagem e retorna o objeto completo da mensagem
+  Future<Message> sendMessage(int chatId, String content) async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/v1/chats/$chatId/mensagens';
+    final body = {'conteudo': content};
+    try {
+      final response = await _dio.post(
+        url,
+        data: body,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 201) {
+        final Map<String, dynamic> data = response.data;
+        return Message.fromJson(data);
+      } else {
+        throw Exception('Falha ao enviar mensagem: ${response.statusCode}');
       }
     } on DioException catch (e) {
       throw Exception(
