@@ -15,7 +15,7 @@ enum ChatConnectionState { connecting, connected, failed, idle }
 
 class ChatProvider with ChangeNotifier {
   final ApiService _apiService;
-  final String? _otherUserId;
+  final String _otherUserId;
   final String? _currentUserId;
   final String? _currentUserName;
 
@@ -119,7 +119,7 @@ class ChatProvider with ChangeNotifier {
         if (frame.body != null) {
           try {
             print('DEBUG (RECEBIDO): Corpo da mensagem: ${frame.body}');
-            final Map<String, dynamic> json = jsonDecode(frame.body!);
+            final Map<String?, dynamic> json = jsonDecode(frame.body!);
 
             final receivedMessage = Message(
               id: json['id'] as int?,
