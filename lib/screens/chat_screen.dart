@@ -132,7 +132,7 @@ class ChatScreen extends StatelessWidget {
   Widget _buildInputArea() {
     return Consumer<chat_provider.ChatProvider>(
       builder: (context, provider, child) {
-        switch (provider.ChatconnectionState) {
+        switch (provider.chatConnectionState) {
           case chat_provider.ChatConnectionState.connecting:
             return const Padding(
               padding: EdgeInsets.all(8.0),

@@ -1,5 +1,3 @@
-// Arquivo: lib/providers/chat_provider.dart
-
 import 'package:flutter/material.dart';
 import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
@@ -201,11 +199,52 @@ class ChatProvider with ChangeNotifier {
     _scrollToBottom();
 
     try {
-      await _apiService.sendMessage(
+      // Primeiro, tenta enviar via STOMP (recomendado: servidor com @MessageMapping)
+      if (_stompClient?.isActive == true) {
+        final payload = jsonEncode({
+          'conteudo': messageText,
+          'localId': localId,
+        });
+
+        try {
+          _stompClient?.send(
+            destination: '/app/chat/$_chatId', // confirme com seu servidor
+            body: payload,
+          );
+          print('DEBUG: mensagem enviada via STOMP (localId=$localId)');
+          // Ao enviar por STOMP, o servidor deve persistir e fazer convertAndSend
+          // para /topic/chat/{chatId} — quando isso ocorrer, o subscribe receberá
+          // o DTO com o mesmo localId e a mensagem temporária será substituída.
+          return;
+        } catch (e) {
+          print('DEBUG: falha ao enviar via STOMP: $e — farei fallback HTTP');
+          // prossegue para fallback HTTP
+        }
+      }
+
+      // Fallback: enviar via HTTP. Se o backend também publicar via STOMP,
+      // a subscription receberá o broadcast.
+      final Message? resp = await _apiService.sendMessage(
         chatId: _chatId!,
         messageContent: messageText,
         localId: localId,
       );
+
+      print('DEBUG sendMessage: HTTP response (Message?): $resp');
+
+      // Atualiza temporário com status 'sent' usando o Message retornado pelo ApiService
+      final index = _messages.indexWhere((m) => m.localId == localId);
+      if (index != -1) {
+        if (resp != null && resp.id != null) {
+          _messages[index] = _messages[index].copyWith(
+            id: resp.id,
+            status: 'sent',
+          );
+        } else {
+          _messages[index] = _messages[index].copyWith(status: 'sent');
+        }
+        notifyListeners();
+      }
 
       print("✅ Requisição HTTP POST para enviar mensagem enviada com sucesso.");
     } catch (e) {
