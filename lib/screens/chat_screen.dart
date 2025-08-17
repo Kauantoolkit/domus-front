@@ -132,13 +132,13 @@ class ChatScreen extends StatelessWidget {
   Widget _buildInputArea() {
     return Consumer<chat_provider.ChatProvider>(
       builder: (context, provider, child) {
-        switch (provider.connectionState) {
-          case chat_provider.ConnectionState.connecting:
+        switch (provider.ChatconnectionState) {
+          case chat_provider.ChatConnectionState.connecting:
             return const Padding(
               padding: EdgeInsets.all(8.0),
               child: LinearProgressIndicator(),
             );
-          case chat_provider.ConnectionState.failed:
+          case chat_provider.ChatConnectionState.failed:
             return Padding(
               padding: const EdgeInsets.all(8.0),
               child: Center(
@@ -162,7 +162,7 @@ class ChatScreen extends StatelessWidget {
                 ),
               ),
             );
-          case chat_provider.ConnectionState.connected:
+          case chat_provider.ChatConnectionState.connected:
             return Padding(
               padding: const EdgeInsets.all(8.0),
               child: Row(
@@ -193,7 +193,9 @@ class ChatScreen extends StatelessWidget {
                   FloatingActionButton(
                     onPressed: provider.isMessageNotEmpty
                         ? () {
+                            print("pressionou o botão e tentou enviar mensagem");
                             provider.sendMessage();
+                            print("pós provider.sendmessage()");
                           }
                         : null,
                     backgroundColor: AppColors.accent,
@@ -203,7 +205,7 @@ class ChatScreen extends StatelessWidget {
                 ],
               ),
             );
-          case chat_provider.ConnectionState.idle:
+          case chat_provider.ChatConnectionState.idle:
           default:
             return const SizedBox.shrink();
         }

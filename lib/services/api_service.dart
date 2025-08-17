@@ -190,11 +190,7 @@ class ApiService extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
-        return data
-            .map((json) => Message.fromJson(json))
-            .toList()
-            .reversed
-            .toList();
+        return data.map((json) => Message.fromJson(json)).toList().reversed.toList();
       } else {
         throw Exception('Falha ao carregar mensagens: ${response.statusCode}');
       }
@@ -205,14 +201,21 @@ class ApiService extends ChangeNotifier {
     }
   }
 
-  // ✅ NOVO MÉTODO: Envia a mensagem e retorna o objeto completo da mensagem
-  Future<Message> sendMessage(int chatId, String content) async {
+  // ✅ NOVO MÉTODO: Agora com parâmetros nomeados e localId.
+  Future<Message> sendMessage({
+    required int chatId,
+    required String messageContent,
+    required String localId,
+  }) async {
     if (_authToken == null) {
       throw Exception('Token de autenticação não encontrado.');
     }
 
     final url = '$_baseUrl/v1/chats/$chatId/mensagens';
-    final body = {'conteudo': content};
+    final body = {
+      'conteudo': messageContent,
+      'localId': localId,
+    };
     try {
       final response = await _dio.post(
         url,

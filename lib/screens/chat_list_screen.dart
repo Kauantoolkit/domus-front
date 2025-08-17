@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'login_screen.dart';
-import 'chat_screen.dart' hide ConnectionState; // <-- A correção está aqui
+import 'chat_screen.dart' hide ConnectionState;
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});

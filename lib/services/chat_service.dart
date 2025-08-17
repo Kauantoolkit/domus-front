@@ -9,7 +9,7 @@ import 'package:stomp_dart_client/stomp_frame.dart';
 import 'package:my_new_app/models/message.dart';
 
 class ChatService {
-  final String _baseUrl = 'http://localhost:8080/ws';
+  final String _baseUrl = 'http://localhost:8080/ws';     //websocket adress
   StompClient? _stompClient;
   final StreamController<Message> _messageController =
       StreamController.broadcast();
@@ -56,7 +56,7 @@ class ChatService {
     if (_stompClient != null && _stompClient!.connected) {
       final message = {'recipientId': recipientId, 'content': content};
       // TODO: Ajuste o destino para o endpoint de envio de mensagens do seu backend
-      _stompClient!.send(destination: '/app/chat', body: json.encode(message));
+      _stompClient!.send(destination: '/api/v1/chats/{chatId}/mensagens', body: json.encode(message));
     }
   }
 

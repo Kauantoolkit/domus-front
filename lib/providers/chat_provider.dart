@@ -5,17 +5,17 @@ import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
 import 'package:stomp_dart_client/stomp_frame.dart';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:uuid/uuid.dart'; // Importa a biblioteca para gerar um ID único
+import 'package:uuid/uuid.dart';
 
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/models/message.dart';
 
-enum ConnectionState { connecting, connected, failed, idle }
+// ✅ Enum para gerenciar o estado da conexão
+enum ChatConnectionState { connecting, connected, failed, idle }
 
 class ChatProvider with ChangeNotifier {
   final ApiService _apiService;
-  final String _otherUserId;
+  final String? _otherUserId;
   final String? _currentUserId;
   final String? _currentUserName;
 
@@ -25,22 +25,24 @@ class ChatProvider with ChangeNotifier {
   StompClient? _stompClient;
   int? _chatId;
 
-  ConnectionState _connectionState = ConnectionState.idle;
+  ChatConnectionState _chatConnectionState = ChatConnectionState.idle;
   bool _isLoadingOldMessages = false;
   final List<Message> _messages = [];
 
   ChatProvider({required ApiService apiService, required String otherUserId})
-    : _apiService = apiService,
-      _otherUserId = otherUserId,
-      _currentUserId = apiService.getUserId(),
-      _currentUserName = apiService.getUserName() {
+      : _apiService = apiService,
+        _otherUserId = otherUserId, 
+        _currentUserId = apiService.getUserId(),
+        _currentUserName = apiService.getUserName() {
+    print(
+        "debugando... userId: ${_currentUserId ?? 'null'}, userName: ${_currentUserName ?? 'null'}, otherUserId: ${_otherUserId ?? 'null'}");
     _initChat();
     messageController.addListener(() {
       notifyListeners();
     });
   }
 
-  ConnectionState get connectionState => _connectionState;
+  ChatConnectionState get chatConnectionState => _chatConnectionState;
   bool get isLoadingOldMessages => _isLoadingOldMessages;
   List<Message> get messages => _messages;
   String? get currentUserId => _currentUserId;
@@ -52,12 +54,12 @@ class ChatProvider with ChangeNotifier {
 
   void _initChat() async {
     if (_currentUserId == null) {
-      _connectionState = ConnectionState.failed;
+      _chatConnectionState = ChatConnectionState.failed;
       notifyListeners();
       return;
     }
 
-    _connectionState = ConnectionState.connecting;
+    _chatConnectionState = ChatConnectionState.connecting;
     notifyListeners();
 
     try {
@@ -69,12 +71,12 @@ class ChatProvider with ChangeNotifier {
         _connectToWebSocket();
         _fetchOldMessages();
       } else {
-        _connectionState = ConnectionState.failed;
+        _chatConnectionState = ChatConnectionState.failed;
         notifyListeners();
       }
     } catch (e) {
       print('Erro ao buscar/criar o chat: $e');
-      _connectionState = ConnectionState.failed;
+      _chatConnectionState = ChatConnectionState.failed;
       notifyListeners();
     }
   }
@@ -87,15 +89,15 @@ class ChatProvider with ChangeNotifier {
     final authToken = _apiService.getAuthToken();
     _stompClient = StompClient(
       config: StompConfig(
-        url: 'ws://localhost:8080/ws',
+        url: _apiService.getWebSocketUrl(),
         onConnect: (frame) => _onConnect(frame),
         onWebSocketError: (error) {
           print('Erro no WebSocket: $error');
-          _connectionState = ConnectionState.failed;
+          _chatConnectionState = ChatConnectionState.failed;
           notifyListeners();
         },
         onWebSocketDone: () {
-          _connectionState = ConnectionState.failed;
+          _chatConnectionState = ChatConnectionState.failed;
           notifyListeners();
           print('WebSocket desconectado.');
         },
@@ -107,7 +109,7 @@ class ChatProvider with ChangeNotifier {
   }
 
   void _onConnect(StompFrame frame) {
-    _connectionState = ConnectionState.connected;
+    _chatConnectionState = ChatConnectionState.connected;
     notifyListeners();
     print("Conectado com sucesso");
 
@@ -120,13 +122,15 @@ class ChatProvider with ChangeNotifier {
             final Map<String, dynamic> json = jsonDecode(frame.body!);
 
             final receivedMessage = Message(
+              id: json['id'] as int?,
               senderId: json['remetenteId'].toString(),
               text: json['conteudo'] as String?,
               imageUrl: json['imageUrl'] as String?,
               senderName: json['remetenteNome'] as String? ?? 'Desconhecido',
-              receiverId: _currentUserId!,
+              receiverId: _otherUserId,
               timestamp: DateTime.parse(json['dataEnvio']),
               localId: json['localId'] as String?,
+              status: 'sent',
             );
 
             final localIndex = _messages.indexWhere(
@@ -172,43 +176,47 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-  void sendMessage() {
-    if (_connectionState != ConnectionState.connected ||
-        _stompClient == null ||
-        _chatId == null ||
-        _currentUserId == null ||
-        !isMessageNotEmpty) {
+  void sendMessage() async {
+    if (!isMessageNotEmpty || _chatId == null) {
+      print("❌ FALHOU: Mensagem está vazia ou chatId é nulo.");
       return;
     }
 
-    final String messageText = messageController.text;
+    final String messageText = messageController.text.trim();
     final localId = const Uuid().v4();
 
     final temporaryMessage = Message(
+      id: -1,
       senderId: _currentUserId!,
       text: messageText,
       senderName: _currentUserName ?? 'Eu',
       receiverId: _otherUserId,
       timestamp: DateTime.now(),
       localId: localId,
+      status: 'sending',
     );
     _messages.insert(0, temporaryMessage);
-
     messageController.clear();
     notifyListeners();
     _scrollToBottom();
 
-    final messagePayload = {
-      'localId': localId,
-      'remetenteId': _currentUserId,
-      'conteudo': messageText.trim(),
-      'dataEnvio': DateTime.now().toIso8601String(),
-    };
+    try {
+      await _apiService.sendMessage(
+        chatId: _chatId!,
+        messageContent: messageText,
+        localId: localId,
+      );
 
-    _stompClient?.send(
-      destination: '/app/chat',
-      body: json.encode(messagePayload),
-    );
+      print("✅ Requisição HTTP POST para enviar mensagem enviada com sucesso.");
+    } catch (e) {
+      print("❌ Erro ao enviar a mensagem via HTTP POST: $e");
+
+      final index = _messages.indexWhere((msg) => msg.localId == localId);
+      if (index != -1) {
+        _messages[index] = _messages[index].copyWith(status: 'error');
+        notifyListeners();
+      }
+    }
   }
 
   void _scrollToBottom() {

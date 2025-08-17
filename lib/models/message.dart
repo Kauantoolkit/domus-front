@@ -3,9 +3,10 @@
 /// Representa um modelo de mensagem para a aplicação de chat.
 ///
 /// Este modelo foi aprimorado para suportar tanto mensagens de texto
-/// quanto mensagens que contêm uma imagem.
+/// quanto mensagens que contêm uma imagem, além de um campo de status
+/// para gerenciar o estado de envio.
 class Message {
-  final String? id; // Opcional: ID da mensagem do servidor
+  final int? id; // ✅ ATUALIZADO: Agora é um tipo int, pois é assim que o backend retorna.
   final String? text;
   final String senderId;
   final String senderName;
@@ -13,10 +14,9 @@ class Message {
   final DateTime timestamp;
   final bool isRead;
   final String? imageUrl;
-  final String?
-  localId; // ✅ NOVO: ID local para identificar mensagens temporárias
+  final String? localId;
+  final String? status; // ✅ NOVO: Adicionado o campo de status da mensagem.
 
-  /// Construtor para criar uma nova instância de `Message`.
   Message({
     this.id,
     this.text,
@@ -26,13 +26,14 @@ class Message {
     required this.timestamp,
     this.isRead = false,
     this.imageUrl,
-    this.localId, // ✅ NOVO: Adicionado ao construtor
+    this.localId,
+    this.status, // ✅ Adicionado ao construtor
   });
 
   /// Construtor de fábrica para criar uma instância de `Message` a partir de um `Map` (JSON).
   factory Message.fromJson(Map<String, dynamic> json) {
     return Message(
-      id: json['id']?.toString(),
+      id: json['id'] as int?, // ✅ ATUALIZADO: Converte para int.
       text: json['conteudo'] as String?,
       imageUrl: json['imageUrl'] as String?,
       senderId: (json['remetenteId'] ?? '0').toString(),
@@ -42,7 +43,8 @@ class Message {
           ? DateTime.parse(json['dataEnvio'])
           : DateTime.now(),
       isRead: false, // Mantém o valor padrão
-      localId: json['localId'] as String?, // ✅ NOVO: Extrai o localId do JSON
+      localId: json['localId'] as String?,
+      status: 'sent', // ✅ Adicionado o status de "sent" para mensagens recebidas do backend.
     );
   }
 
@@ -57,13 +59,13 @@ class Message {
       'timestamp': timestamp.toIso8601String(),
       'isRead': isRead,
       'imageUrl': imageUrl,
-      // O localId não precisa ser serializado para o servidor, apenas o servidor retorna ele
+      // O localId e o status não precisam ser serializados para o servidor
     };
   }
 
   /// Cria uma cópia da mensagem com propriedades atualizadas.
   Message copyWith({
-    String? id,
+    int? id, // ✅ ATUALIZADO: O tipo é int.
     String? text,
     String? senderId,
     String? senderName,
@@ -72,6 +74,7 @@ class Message {
     bool? isRead,
     String? imageUrl,
     String? localId,
+    String? status, // ✅ NOVO: Adicionado o campo de status
   }) {
     return Message(
       id: id ?? this.id,
@@ -83,6 +86,7 @@ class Message {
       isRead: isRead ?? this.isRead,
       imageUrl: imageUrl ?? this.imageUrl,
       localId: localId ?? this.localId,
+      status: status ?? this.status, // ✅ NOVO: Incluído no método
     );
   }
 }
