@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // A cor principal da tela de fundo, usada para o Scafflod.
-  static const Color background = Color(0xFF4B0082); // Roxo escuro
+  // Fundo principal do app (Scaffold)
+  static const Color background = Color(0xFF504E4E);
 
-  // A cor principal de destaque para botões e elementos interativos.
+  // Cor de destaque para botões e elementos interativos
   static const Color accent = Color(0xFFFFC107); // Amarelo vibrante
 
-  // A cor do texto principal que deve se destacar no fundo escuro.
-  static const Color onBackground = Color(0xFFFFFFFF); // Branco
+  // Cor do texto principal em fundos escuros
+  static const Color onBackground = Color(0xFFFFFFFF);
 
-  // A cor do texto para ser usada em superfícies de destaque, como o botão.
-  static const Color onAccent = Color(0xFF000000); // Preto
+  // Cor do texto para superfícies de destaque (botões)
+  static const Color onAccent = Color(0xFF000000);
 
-  // A cor de fundo dos campos de texto (inputs).
-  static const Color inputFieldBackground = Color(
-    0xFFF0F0F0,
-  ); // Cinza muito claro
+  // Fundo dos campos de texto
+  static const Color inputFieldBackground = Color(0xFFF7F7FC); // Fundo do search
 
-  // A cor do texto dentro dos campos de texto.
-  static const Color inputLabel = Color(0xFF424242); // Cinza para labels
+  // Cor do texto dentro dos campos de texto
+  static const Color inputLabel = Color(0xFF424242);
+
+  // Ícones principais (user, add, menu)
+  static const Color icon = Color(0xFF000000); 
+
+  static const Color footerBackground = Color(0xFFEFEFEF);
+
+  static const Color searchBackground = Color(0xFFF7F7FC); 
 }

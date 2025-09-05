@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'login_screen.dart';
-import 'chat_screen.dart' hide ConnectionState;
+import 'chat_screen.dart';
+import '../utils/app_colors.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -13,46 +14,34 @@ class ChatListScreen extends StatefulWidget {
 }
 
 class _ChatListScreenState extends State<ChatListScreen> {
-  // O Future que armazena o resultado da busca por usuários
   late Future<List<Chat>> _usersFuture;
 
   @override
   void initState() {
     super.initState();
-    // Inicia a busca por usuários quando a tela é criada
     _usersFuture = _fetchUsers();
   }
 
-  // Método assíncrono para buscar os usuários
   Future<List<Chat>> _fetchUsers() async {
-    // Acessa o ApiService através do Provider
     final apiService = Provider.of<ApiService>(context, listen: false);
     final authToken = apiService.getAuthToken();
 
-    // Se o token de autenticação não existir, navega para a tela de login
     if (authToken == null && mounted) {
-      // Usamos pushReplacement para que o usuário não possa voltar para esta tela
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
-      // Retornamos uma lista vazia para o Future, para evitar erros no FutureBuilder
-      return Future.value([]);
+      return [];
     }
 
     try {
-      // Tenta buscar a lista de chats
       return await apiService.fetchChats();
     } catch (e) {
-      // Se houver um erro de autenticação (código 403), redireciona para a tela de login
       if (e.toString().contains('403') && mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
         );
-        // Retorna uma lista vazia para o Future
-        return Future.value([]);
+        return [];
       }
-
-      // Se for outro tipo de erro, o relança para que o FutureBuilder possa tratá-lo
       rethrow;
     }
   }
@@ -60,87 +49,169 @@ class _ChatListScreenState extends State<ChatListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Conversas'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () {
-              // ✅ CORREÇÃO: Limpa todos os dados de autenticação (token, userId e userName) e navega para a tela de login
-              Provider.of<ApiService>(
-                context,
-                listen: false,
-              ).setAuthData(null, null, null);
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (context) => const LoginScreen()),
-              );
-            },
+      backgroundColor: AppColors.background,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(50),
+        child: Container(
+          color: AppColors.background,
+          alignment: Alignment.center,
+          child: Image.asset(
+            "assets/images/logo.png",
+            height: 30,
+          ),
+        ),
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "Conversas",
+                  style: TextStyle(
+                    color: AppColors.onBackground,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Icon(Icons.add, color: const Color.fromARGB(255, 255, 255, 255), size: 24),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.searchBackground, // fundo F7F7FC
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const TextField(
+                decoration: InputDecoration(
+                  hintText: "Search",
+                  hintStyle: TextStyle(color: Colors.grey),
+                  border: InputBorder.none,
+                  prefixIcon: Icon(Icons.search, color: Colors.grey),
+                  contentPadding: EdgeInsets.symmetric(vertical: 10),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: FutureBuilder<List<Chat>>(
+              future: _usersFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  return Center(
+                    child: Text(
+                      "Erro: ${snapshot.error}",
+                      style: TextStyle(color: AppColors.onBackground),
+                    ),
+                  );
+                } else if (snapshot.hasData) {
+                  final users = snapshot.data!;
+                  if (users.isEmpty) {
+                    return Center(
+                      child: Text(
+                        "Nenhum contato encontrado.",
+                        style: TextStyle(color: AppColors.onBackground),
+                      ),
+                    );
+                  }
+
+                  return ListView.separated(
+                    itemCount: users.length,
+                    separatorBuilder: (_, __) => const Divider(
+                      color: Colors.grey,
+                      indent: 70,
+                    ),
+                    itemBuilder: (context, index) {
+                      final user = users[index];
+                      String status = index == 1 ? "Online" : "Visto por último ontem";
+
+                      return ListTile(
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ChatScreen(chatUser: user),
+                            ),
+                          );
+                        },
+                        leading: const CircleAvatar(
+                          backgroundImage: AssetImage("assets/avatar.png"),
+                          radius: 22,
+                          backgroundColor: AppColors.icon,
+                        ),
+                        title: Text(
+                          user.otherUser.nome,
+                          style: TextStyle(
+                            color: AppColors.onBackground,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        subtitle: Text(
+                          status,
+                          style: TextStyle(
+                            color: AppColors.onBackground.withOpacity(0.7),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                } else {
+                  return Center(
+                    child: Text(
+                      "Nenhum contato encontrado.",
+                      style: TextStyle(color: AppColors.onBackground),
+                    ),
+                  );
+                }
+              },
+            ),
           ),
         ],
       ),
-      body: FutureBuilder<List<Chat>>(
-        future: _usersFuture,
-        builder: (context, snapshot) {
-          // Exibe um indicador de progresso enquanto os dados estão sendo carregados
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          // Exibe uma mensagem de erro se o Future falhar
-          else if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Ocorreu um erro: ${snapshot.error}',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: () {
-                        // Permite ao usuário tentar novamente
-                        setState(() {
-                          _usersFuture = _fetchUsers();
-                        });
-                      },
-                      child: const Text('Tentar novamente'),
-                    ),
-                  ],
-                ),
+      bottomNavigationBar: Material(
+        color: AppColors.footerBackground,
+        child: SizedBox(
+          height: 50,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              InkWell(
+                onTap: () {},
+                child: Icon(Icons.person, color: AppColors.icon, size: 24),
               ),
-            );
-          }
-          // Exibe a lista de usuários se o Future retornar dados
-          else if (snapshot.hasData) {
-            final users = snapshot.data!;
-            if (users.isEmpty) {
-              return const Center(child: Text('Nenhum contato encontrado.'));
-            }
-            return ListView.builder(
-              itemCount: users.length,
-              itemBuilder: (context, index) {
-                final user = users[index];
-                return ListTile(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => ChatScreen(chatUser: user),
-                      ),
+              InkWell(
+                onTap: () {},
+                child: Icon(Icons.chat_bubble_outline, color: AppColors.icon, size: 24),
+              ),
+              PopupMenuButton<String>(
+                icon: Icon(Icons.more_horiz, color: AppColors.icon, size: 24),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                onSelected: (value) {
+                  if (value == 'logout') {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
                     );
-                  },
-                  // ✅ LINHA CORRIGIDA
-                  title: Text(user.otherUser.nome),
-                );
-              },
-            );
-          }
-          // Caso padrão para exibir uma mensagem se não houver dados
-          else {
-            return const Center(child: Text('Nenhum contato encontrado.'));
-          }
-        },
+                  }
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'logout',
+                    child: Text('Sair'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
