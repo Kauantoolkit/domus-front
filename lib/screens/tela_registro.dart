@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_new_app/services/api_service.dart';
 // Importa o arquivo de cores
 import 'package:my_new_app/utils/app_colors.dart';
-import 'login_screen.dart';
+import 'tela_login.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});

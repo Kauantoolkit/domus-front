@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:my_new_app/screens/chat_list_screen.dart';
+import 'package:my_new_app/screens/tela_listar_conversas.dart';
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/utils/app_colors.dart';
-import 'register_screen.dart';
+import 'tela_registro.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});

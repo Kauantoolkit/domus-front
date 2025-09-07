@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:my_new_app/screens/login_screen.dart';
-import 'package:my_new_app/screens/chat_list_screen.dart';
+import 'package:my_new_app/screens/tela_login.dart';
+import 'package:my_new_app/screens/tela_listar_conversas.dart';
 import 'package:my_new_app/services/api_service.dart';
 import 'package:provider/provider.dart';
 
