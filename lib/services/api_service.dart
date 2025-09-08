@@ -1,5 +1,7 @@
 // Arquivo: lib/services/api_service.dart
 
+import 'dart:ffi';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:my_new_app/models/chat.dart';
@@ -190,7 +192,11 @@ class ApiService extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
-        return data.map((json) => Message.fromJson(json)).toList().reversed.toList();
+        return data
+            .map((json) => Message.fromJson(json))
+            .toList()
+            .reversed
+            .toList();
       } else {
         throw Exception('Falha ao carregar mensagens: ${response.statusCode}');
       }
@@ -212,10 +218,7 @@ class ApiService extends ChangeNotifier {
     }
 
     final url = '$_baseUrl/v1/chats/$chatId/mensagens';
-    final body = {
-      'conteudo': messageContent,
-      'localId': localId,
-    };
+    final body = {'conteudo': messageContent, 'localId': localId};
     try {
       final response = await _dio.post(
         url,
@@ -232,6 +235,49 @@ class ApiService extends ChangeNotifier {
     } on DioException catch (e) {
       throw Exception(
         'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  Future<void> updateUser({
+    required int? userId,
+    String? nome,
+    String? sobrenome,
+    String? email,
+    String? fotoPerfil,
+  }) async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/users/$userId';
+    final body = {
+      if (nome != null) 'nome': nome,
+      if (sobrenome != null) 'sobrenome': sobrenome,
+      if (email != null) 'email': email,
+      if (fotoPerfil != null) 'fotoPerfil': fotoPerfil,
+    };
+
+    try {
+      final response = await _dio.put(
+        url,
+        data: body,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        // Atualiza localmente o nome, se tiver mudado
+        if (nome != null) {
+          _userName = nome;
+          _saveAuthData(_authToken, _userId, _userName);
+        }
+        notifyListeners();
+      } else {
+        throw Exception('Falha ao atualizar usuário: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na atualização: ${e.response?.statusCode ?? 'Desconhecido'}',
       );
     }
   }

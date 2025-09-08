@@ -6,6 +6,7 @@ import 'package:my_new_app/models/chat.dart'; // Modelo Chat
 import 'tela_login.dart'; // Tela de Login
 import 'tela_conversa.dart'; // Tela de Conversa
 import '../utils/app_colors.dart'; // Paleta de cores customizadas
+import 'tela_editar_perfil.dart';
 
 // Tela de lista de conversas (stateful porque precisa carregar dados da API)
 class ChatListScreen extends StatefulWidget {
@@ -159,11 +160,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             ),
                           );
                         },
-                        leading: const CircleAvatar(
-                          backgroundImage: AssetImage("assets/avatar.png"),
+                        leading: CircleAvatar(
                           radius: 22,
                           backgroundColor: AppColors.icon,
+                          backgroundImage: user.otherUser.fotoPerfil != null
+                              ? NetworkImage(user.otherUser.fotoPerfil!)
+                              : null,
+                          child: user.otherUser.fotoPerfil == null
+                              ? Image.asset("assets/avatar.png")
+                              : null,
                         ),
+
                         title: Text(
                           user.otherUser.nome,
                           style: TextStyle(
@@ -205,7 +212,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
             children: [
               // Botão Perfil
               InkWell(
-                onTap: () {},
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const UpdateUserScreen()),
+                  );
+                },
                 child: Icon(Icons.person, color: AppColors.icon, size: 24),
               ),
               // Botão Conversas

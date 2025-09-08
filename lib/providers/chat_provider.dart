@@ -28,12 +28,13 @@ class ChatProvider with ChangeNotifier {
   final List<Message> _messages = [];
 
   ChatProvider({required ApiService apiService, required String otherUserId})
-      : _apiService = apiService,
-        _otherUserId = otherUserId, 
-        _currentUserId = apiService.getUserId(),
-        _currentUserName = apiService.getUserName() {
+    : _apiService = apiService,
+      _otherUserId = otherUserId,
+      _currentUserId = apiService.getUserId(),
+      _currentUserName = apiService.getUserName() {
     print(
-        "debugando... userId: ${_currentUserId ?? 'null'}, userName: ${_currentUserName ?? 'null'}, otherUserId: ${_otherUserId ?? 'null'}");
+      "debugando... userId: ${_currentUserId ?? 'null'}, userName: ${_currentUserName ?? 'null'}, otherUserId: ${_otherUserId ?? 'null'}",
+    );
     _initChat();
     messageController.addListener(() {
       notifyListeners();
@@ -123,7 +124,7 @@ class ChatProvider with ChangeNotifier {
               id: json['id'] as int?,
               senderId: json['remetenteId'].toString(),
               text: json['conteudo'] as String?,
-              imageUrl: json['imageUrl'] as String?,
+              fotoPerfil: json['fotoPerfil'] as String?,
               senderName: json['remetenteNome'] as String? ?? 'Desconhecido',
               receiverId: _otherUserId,
               timestamp: DateTime.parse(json['dataEnvio']),
