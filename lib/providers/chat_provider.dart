@@ -124,7 +124,7 @@ class ChatProvider with ChangeNotifier {
               id: json['id'] as int?,
               senderId: json['remetenteId'].toString(),
               text: json['conteudo'] as String?,
-              fotoPerfil: json['fotoPerfil'] as String?,
+              urlFotoPerfil: json['urlFotoPerfil'] as String?,
               senderName: json['remetenteNome'] as String? ?? 'Desconhecido',
               receiverId: _otherUserId,
               timestamp: DateTime.parse(json['dataEnvio']),

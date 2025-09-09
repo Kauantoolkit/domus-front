@@ -7,6 +7,7 @@ import 'tela_login.dart'; // Tela de Login
 import 'tela_conversa.dart'; // Tela de Conversa
 import '../utils/app_colors.dart'; // Paleta de cores customizadas
 import 'tela_editar_perfil.dart';
+import '../models/user.dart';
 
 // Tela de lista de conversas (stateful porque precisa carregar dados da API)
 class ChatListScreen extends StatefulWidget {
@@ -42,7 +43,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
     try {
       // Faz requisição para buscar as conversas
-      return await apiService.fetchChats();
+      final chats = await apiService.fetchChats();
+
+      // DEBUG: print de cada user retornado
+      for (var chat in chats) {
+        print(
+          '[DEBUG] ChatId: ${chat.id}, User: ${chat.otherUser.nome}, URL Foto: ${chat.otherUser.urlFotoPerfil}',
+        );
+      }
+
+      return chats;
     } catch (e) {
       // Se a API retornar 403, força logout
       if (e.toString().contains('403') && mounted) {
@@ -151,6 +161,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           ? "Online"
                           : "Visto por último ontem";
 
+                      // DEBUG: print do URL da imagem ao renderizar
+                      print(
+                        '[DEBUG] Renderizando CircleAvatar para ${user.otherUser.nome} - URL: ${user.otherUser.urlFotoPerfil}',
+                      );
+
                       return ListTile(
                         onTap: () {
                           // Abre a tela de chat ao clicar
@@ -163,10 +178,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         leading: CircleAvatar(
                           radius: 22,
                           backgroundColor: AppColors.icon,
-                          backgroundImage: user.otherUser.fotoPerfil != null
-                              ? NetworkImage(user.otherUser.fotoPerfil!)
+                          backgroundImage:
+                              user.otherUser.urlFotoPerfil != null &&
+                                  user.otherUser.urlFotoPerfil!.isNotEmpty
+                              ? NetworkImage(user.otherUser.urlFotoPerfil!)
                               : null,
-                          child: user.otherUser.fotoPerfil == null
+                          child:
+                              user.otherUser.urlFotoPerfil == null ||
+                                  user.otherUser.urlFotoPerfil!.isEmpty
                               ? Image.asset("assets/avatar.png")
                               : null,
                         ),
@@ -212,13 +231,34 @@ class _ChatListScreenState extends State<ChatListScreen> {
             children: [
               // Botão Perfil
               InkWell(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const UpdateUserScreen()),
+                onTap: () async {
+                  final apiService = Provider.of<ApiService>(
+                    context,
+                    listen: false,
                   );
+
+                  final userId = apiService.getUserId();
+                  if (userId != null) {
+                    try {
+                      // Buscar usuário completo da API
+                      final user = await apiService.fetchCurrentUser();
+
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              UpdateUserScreen(apiService: apiService),
+                        ),
+                      );
+                    } catch (e) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Erro ao carregar perfil: $e')),
+                      );
+                    }
+                  }
                 },
                 child: Icon(Icons.person, color: AppColors.icon, size: 24),
               ),
+
               // Botão Conversas
               InkWell(
                 onTap: () {},

@@ -25,7 +25,7 @@ class ChatScreen extends StatelessWidget {
           title: Row(
             children: [
               CircleAvatar(
-                backgroundImage: NetworkImage(chatUser.otherUser.fotoPerfil),
+                backgroundImage: NetworkImage(chatUser.otherUser.urlFotoPerfil),
               ),
               const SizedBox(width: 10),
               Text(chatUser.otherUser.nome),
@@ -97,15 +97,15 @@ class ChatScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Exibe a imagem se o URL existir.
-                if (message.fotoPerfil != null &&
-                    message.fotoPerfil!.isNotEmpty)
+                if (message.urlFotoPerfil != null &&
+                    message.urlFotoPerfil!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8.0),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       // Usa o operador '!' pois já verificamos que não é nulo.
                       child: Image.network(
-                        message.fotoPerfil!,
+                        message.urlFotoPerfil!,
                         width: 200,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>

@@ -239,12 +239,11 @@ class ApiService extends ChangeNotifier {
     }
   }
 
-  Future<void> updateUser({
-    required int? userId,
+  Future<User> updateUser({
+    required int userId,
     String? nome,
-    String? sobrenome,
     String? email,
-    String? fotoPerfil,
+    String? fotoBase64,
   }) async {
     if (_authToken == null) {
       throw Exception('Token de autenticação não encontrado.');
@@ -253,9 +252,9 @@ class ApiService extends ChangeNotifier {
     final url = '$_baseUrl/users/$userId';
     final body = {
       if (nome != null) 'nome': nome,
-      if (sobrenome != null) 'sobrenome': sobrenome,
       if (email != null) 'email': email,
-      if (fotoPerfil != null) 'fotoPerfil': fotoPerfil,
+      if (fotoBase64 != null)
+        'fotoBase64': fotoBase64, // ⚠️ nome do campo correto
     };
 
     try {
@@ -266,18 +265,53 @@ class ApiService extends ChangeNotifier {
       );
 
       if (response.statusCode == 200) {
-        // Atualiza localmente o nome, se tiver mudado
-        if (nome != null) {
-          _userName = nome;
-          _saveAuthData(_authToken, _userId, _userName);
-        }
-        notifyListeners();
+        final data = response.data;
+        // Retorna um User já com a url da foto de perfil
+        return User(
+          id: data['id'],
+          nome: data['nome'],
+          email: data['email'],
+          urlFotoPerfil: data['urlFotoPerfil'] ?? '',
+          roles: List<String>.from(data['roles'] ?? []),
+        );
       } else {
         throw Exception('Falha ao atualizar usuário: ${response.statusCode}');
       }
     } on DioException catch (e) {
       throw Exception(
-        'Erro na atualização: ${e.response?.statusCode ?? 'Desconhecido'}',
+        'Erro na atualização: ${e.response?.data ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  // Dentro de ApiService
+  Future<User> fetchCurrentUser() async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/users/me'; // ou a rota que retorna o usuário logado
+    try {
+      final response = await _dio.get(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = response.data;
+        return User(
+          id: data['id'],
+          nome: data['nome'],
+          email: data['email'],
+          urlFotoPerfil: data['urlFotoPerfil'] ?? '',
+          roles: List<String>.from(data['roles'] ?? []),
+        );
+      } else {
+        throw Exception('Falha ao carregar usuário: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
       );
     }
   }

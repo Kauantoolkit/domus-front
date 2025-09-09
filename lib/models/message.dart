@@ -14,7 +14,7 @@ class Message {
   final String receiverId;
   final DateTime timestamp;
   final bool isRead;
-  final String? fotoPerfil;
+  final String? urlFotoPerfil;
   final String? localId;
   final String? status; // ✅ NOVO: Adicionado o campo de status da mensagem.
 
@@ -26,7 +26,7 @@ class Message {
     required this.receiverId,
     required this.timestamp,
     this.isRead = false,
-    this.fotoPerfil,
+    this.urlFotoPerfil,
     this.localId,
     this.status, // ✅ Adicionado ao construtor
   });
@@ -36,7 +36,7 @@ class Message {
     return Message(
       id: json['id'] as int?, // ✅ ATUALIZADO: Converte para int.
       text: json['conteudo'] as String?,
-      fotoPerfil: json['fotoPerfil'] as String?,
+      urlFotoPerfil: json['fotoPerfil'] as String?,
       senderId: (json['remetenteId'] ?? '0').toString(),
       senderName: json['remetenteNome'] as String? ?? '',
       receiverId: '', // Mantém o valor padrão pois não é retornado pelo backend
@@ -60,7 +60,7 @@ class Message {
       'receiverId': receiverId,
       'timestamp': timestamp.toIso8601String(),
       'isRead': isRead,
-      'fotoPerfil': fotoPerfil,
+      'fotoPerfil': urlFotoPerfil,
       // O localId e o status não precisam ser serializados para o servidor
     };
   }
@@ -74,7 +74,7 @@ class Message {
     String? receiverId,
     DateTime? timestamp,
     bool? isRead,
-    String? fotoPerfil,
+    String? urlFotoPerfil,
     String? localId,
     String? status, // ✅ NOVO: Adicionado o campo de status
   }) {
@@ -86,7 +86,7 @@ class Message {
       receiverId: receiverId ?? this.receiverId,
       timestamp: timestamp ?? this.timestamp,
       isRead: isRead ?? this.isRead,
-      fotoPerfil: fotoPerfil ?? this.fotoPerfil,
+      urlFotoPerfil: urlFotoPerfil ?? this.urlFotoPerfil,
       localId: localId ?? this.localId,
       status: status ?? this.status, // ✅ NOVO: Incluído no método
     );

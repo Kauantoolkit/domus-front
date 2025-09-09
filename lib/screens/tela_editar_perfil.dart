@@ -3,14 +3,14 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:provider/provider.dart';
-
 import '../services/api_service.dart';
 import '../models/user.dart';
 import '../utils/app_colors.dart';
 
 class UpdateUserScreen extends StatefulWidget {
-  const UpdateUserScreen({super.key});
+  final ApiService apiService;
+
+  const UpdateUserScreen({super.key, required this.apiService});
 
   @override
   State<UpdateUserScreen> createState() => _UpdateUserScreenState();
@@ -20,50 +20,52 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _emailController;
-
-  late User _user; // <-- variável local
   File? _selectedImage;
   bool _isLoading = false;
+  User? _user;
 
   @override
   void initState() {
     super.initState();
-    _user = Provider.of<User>(context, listen: false); // inicializa o usuário
-    _nameController = TextEditingController(text: _user.nome);
-    _emailController = TextEditingController(text: _user.email);
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    setState(() => _isLoading = true);
+    try {
+      final user = await widget.apiService.fetchCurrentUser();
+      _user = user;
+      _nameController = TextEditingController(text: user.nome);
+      _emailController = TextEditingController(text: user.email ?? '');
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Erro ao carregar usuário: $e')));
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _saveUser() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || _user == null) return;
 
     setState(() => _isLoading = true);
 
     try {
-      final apiService = Provider.of<ApiService>(context, listen: false);
-
       String? base64Image;
       if (_selectedImage != null) {
         final bytes = await _selectedImage!.readAsBytes();
         base64Image = base64Encode(bytes);
       }
 
-      await apiService.updateUser(
-        userId: _user.id,
+      final updatedUser = await widget.apiService.updateUser(
+        userId: _user!.id,
         nome: _nameController.text,
         email: _emailController.text,
-        fotoPerfil: base64Image,
+        fotoBase64: base64Image,
       );
 
-      // Atualiza a instância local do usuário
-      setState(() {
-        _user = _user.copyWith(
-          nome: _nameController.text,
-          email: _emailController.text,
-          fotoPerfil: base64Image != null
-              ? 'data:image/png;base64,$base64Image'
-              : _user.fotoPerfil,
-        );
-      });
+      setState(() => _user = updatedUser);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Perfil atualizado com sucesso!')),
@@ -79,6 +81,10 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading && _user == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Editar Perfil'),
@@ -86,8 +92,8 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
+        child: _user == null
+            ? const Center(child: Text('Usuário não encontrado'))
             : SingleChildScrollView(
                 child: Form(
                   key: _formKey,
@@ -107,12 +113,13 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                           backgroundColor: AppColors.icon,
                           backgroundImage: _selectedImage != null
                               ? FileImage(_selectedImage!)
-                              : (_user.fotoPerfil.isNotEmpty
-                                        ? NetworkImage(_user.fotoPerfil)
+                              : (_user!.urlFotoPerfil.isNotEmpty
+                                        ? NetworkImage(_user!.urlFotoPerfil)
                                         : null)
                                     as ImageProvider<Object>?,
                           child:
-                              _selectedImage == null && _user.fotoPerfil.isEmpty
+                              _selectedImage == null &&
+                                  (_user!.urlFotoPerfil.isEmpty)
                               ? const Icon(Icons.person, size: 50)
                               : null,
                         ),
