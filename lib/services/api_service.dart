@@ -1,5 +1,7 @@
 // Arquivo: lib/services/api_service.dart
 
+import 'dart:ffi';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:my_new_app/models/chat.dart';
@@ -190,7 +192,11 @@ class ApiService extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
-        return data.map((json) => Message.fromJson(json)).toList().reversed.toList();
+        return data
+            .map((json) => Message.fromJson(json))
+            .toList()
+            .reversed
+            .toList();
       } else {
         throw Exception('Falha ao carregar mensagens: ${response.statusCode}');
       }
@@ -212,10 +218,7 @@ class ApiService extends ChangeNotifier {
     }
 
     final url = '$_baseUrl/v1/chats/$chatId/mensagens';
-    final body = {
-      'conteudo': messageContent,
-      'localId': localId,
-    };
+    final body = {'conteudo': messageContent, 'localId': localId};
     try {
       final response = await _dio.post(
         url,
@@ -228,6 +231,83 @@ class ApiService extends ChangeNotifier {
         return Message.fromJson(data);
       } else {
         throw Exception('Falha ao enviar mensagem: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  Future<User> updateUser({
+    required int userId,
+    String? nome,
+    String? email,
+    String? fotoBase64,
+  }) async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/users/$userId';
+    final body = {
+      if (nome != null) 'nome': nome,
+      if (email != null) 'email': email,
+      if (fotoBase64 != null)
+        'fotoBase64': fotoBase64, // ⚠️ nome do campo correto
+    };
+
+    try {
+      final response = await _dio.put(
+        url,
+        data: body,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = response.data;
+        // Retorna um User já com a url da foto de perfil
+        return User(
+          id: data['id'],
+          nome: data['nome'],
+          email: data['email'],
+          urlFotoPerfil: data['urlFotoPerfil'] ?? '',
+          roles: List<String>.from(data['roles'] ?? []),
+        );
+      } else {
+        throw Exception('Falha ao atualizar usuário: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na atualização: ${e.response?.data ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  // Dentro de ApiService
+  Future<User> fetchCurrentUser() async {
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/users/me'; // ou a rota que retorna o usuário logado
+    try {
+      final response = await _dio.get(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = response.data;
+        return User(
+          id: data['id'],
+          nome: data['nome'],
+          email: data['email'],
+          urlFotoPerfil: data['urlFotoPerfil'] ?? '',
+          roles: List<String>.from(data['roles'] ?? []),
+        );
+      } else {
+        throw Exception('Falha ao carregar usuário: ${response.statusCode}');
       }
     } on DioException catch (e) {
       throw Exception(
