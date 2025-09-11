@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:my_new_app/services/api_service.dart';
@@ -6,9 +5,7 @@ import 'package:my_new_app/models/chat.dart';
 import 'tela_login.dart';
 import 'tela_conversa.dart';
 import '../utils/app_colors.dart';
-
-
-
+import 'tela_editar_perfil.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -35,19 +32,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final authToken = apiService.getAuthToken();
 
     if (authToken == null && mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
       return [];
     }
 
     try {
-
       final users = await apiService.fetchChats();
       _allUsers = users;
       _filteredUsers = users;
       return users;
-
     } catch (e) {
       if (e.toString().contains('403') && mounted) {
         Navigator.of(context).pushReplacement(
@@ -139,10 +134,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       style: TextStyle(color: AppColors.onBackground),
                     ),
                   );
-
                 } else if (_filteredUsers.isEmpty) {
-
-
                   return Center(
                     child: Text(
                       "Nenhum contato encontrado.",
@@ -157,8 +149,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       const Divider(color: Colors.grey, indent: 70),
                   itemBuilder: (context, index) {
                     final user = _filteredUsers[index];
-                    String status =
-                        index == 1 ? "Online" : "Visto por último ontem";
+                    String status = index == 1
+                        ? "Online"
+                        : "Visto por último ontem";
 
                     return ListTile(
                       onTap: () {
@@ -229,7 +222,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 },
                 child: Icon(Icons.person, color: AppColors.icon, size: 24),
               ),
-
 
               InkWell(
                 onTap: () {},
