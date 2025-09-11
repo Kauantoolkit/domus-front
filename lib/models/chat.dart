@@ -1,26 +1,19 @@
 import 'user.dart';
 
+// Modelo de dados para o chat, agora com o 'otherUser' incluído.
 class Chat {
   final int id;
   final User otherUser;
-  final String urlFotoPerfil;
 
-  Chat({
-    required this.id,
-    required this.otherUser,
-    required this.urlFotoPerfil,
-  });
+  // A URL da imagem será a mesma para todos, já que o JSON não a fornece
+  final String imageUrl = 'https://placehold.co/100x100/png';
+
+  Chat({required this.id, required this.otherUser});
 
   factory Chat.fromJson(Map<String, dynamic> json) {
-    final userJson = json['otherUser'] as Map<String, dynamic>;
-    // Tenta pegar a URL do backend, se não existir usa placeholder
-    final url =
-        userJson['fotoPerfil'] as String? ?? 'https://placehold.co/100x100/png';
-
     return Chat(
-      id: json['chatId'] as int,
-      otherUser: User.fromJson(userJson),
-      urlFotoPerfil: url,
+      id: json['chatId'],
+      otherUser: User.fromJson(json['otherUser']),
     );
   }
 }

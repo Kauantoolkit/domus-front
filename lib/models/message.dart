@@ -6,15 +6,14 @@
 /// quanto mensagens que contêm uma imagem, além de um campo de status
 /// para gerenciar o estado de envio.
 class Message {
-  final int?
-  id; // ✅ ATUALIZADO: Agora é um tipo int, pois é assim que o backend retorna.
+  final int? id; // ✅ ATUALIZADO: Agora é um tipo int, pois é assim que o backend retorna.
   final String? text;
   final String senderId;
   final String senderName;
   final String receiverId;
   final DateTime timestamp;
   final bool isRead;
-  final String? urlFotoPerfil;
+  final String? imageUrl;
   final String? localId;
   final String? status; // ✅ NOVO: Adicionado o campo de status da mensagem.
 
@@ -26,7 +25,7 @@ class Message {
     required this.receiverId,
     required this.timestamp,
     this.isRead = false,
-    this.urlFotoPerfil,
+    this.imageUrl,
     this.localId,
     this.status, // ✅ Adicionado ao construtor
   });
@@ -36,7 +35,7 @@ class Message {
     return Message(
       id: json['id'] as int?, // ✅ ATUALIZADO: Converte para int.
       text: json['conteudo'] as String?,
-      urlFotoPerfil: json['fotoPerfil'] as String?,
+      imageUrl: json['imageUrl'] as String?,
       senderId: (json['remetenteId'] ?? '0').toString(),
       senderName: json['remetenteNome'] as String? ?? '',
       receiverId: '', // Mantém o valor padrão pois não é retornado pelo backend
@@ -45,8 +44,7 @@ class Message {
           : DateTime.now(),
       isRead: false, // Mantém o valor padrão
       localId: json['localId'] as String?,
-      status:
-          'sent', // ✅ Adicionado o status de "sent" para mensagens recebidas do backend.
+      status: 'sent', // ✅ Adicionado o status de "sent" para mensagens recebidas do backend.
     );
   }
 
@@ -60,7 +58,7 @@ class Message {
       'receiverId': receiverId,
       'timestamp': timestamp.toIso8601String(),
       'isRead': isRead,
-      'fotoPerfil': urlFotoPerfil,
+      'imageUrl': imageUrl,
       // O localId e o status não precisam ser serializados para o servidor
     };
   }
@@ -74,7 +72,7 @@ class Message {
     String? receiverId,
     DateTime? timestamp,
     bool? isRead,
-    String? urlFotoPerfil,
+    String? imageUrl,
     String? localId,
     String? status, // ✅ NOVO: Adicionado o campo de status
   }) {
@@ -86,7 +84,7 @@ class Message {
       receiverId: receiverId ?? this.receiverId,
       timestamp: timestamp ?? this.timestamp,
       isRead: isRead ?? this.isRead,
-      urlFotoPerfil: urlFotoPerfil ?? this.urlFotoPerfil,
+      imageUrl: imageUrl ?? this.imageUrl,
       localId: localId ?? this.localId,
       status: status ?? this.status, // ✅ NOVO: Incluído no método
     );

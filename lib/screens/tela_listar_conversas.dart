@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:my_new_app/services/api_service.dart';
@@ -6,9 +5,6 @@ import 'package:my_new_app/models/chat.dart';
 import 'tela_login.dart';
 import 'tela_conversa.dart';
 import '../utils/app_colors.dart';
-
-
-
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -42,12 +38,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
 
     try {
-
       final users = await apiService.fetchChats();
       _allUsers = users;
       _filteredUsers = users;
       return users;
-
     } catch (e) {
       if (e.toString().contains('403') && mounted) {
         Navigator.of(context).pushReplacement(
@@ -139,10 +133,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       style: TextStyle(color: AppColors.onBackground),
                     ),
                   );
-
                 } else if (_filteredUsers.isEmpty) {
-
-
                   return Center(
                     child: Text(
                       "Nenhum contato encontrado.",
@@ -202,35 +193,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               InkWell(
-                onTap: () async {
-                  final apiService = Provider.of<ApiService>(
-                    context,
-                    listen: false,
-                  );
-
-                  final userId = apiService.getUserId();
-                  if (userId != null) {
-                    try {
-                      // Buscar usuário completo da API
-                      final user = await apiService.fetchCurrentUser();
-
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              UpdateUserScreen(apiService: apiService),
-                        ),
-                      );
-                    } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Erro ao carregar perfil: $e')),
-                      );
-                    }
-                  }
-                },
+                onTap: () {},
                 child: Icon(Icons.person, color: AppColors.icon, size: 24),
               ),
-
-
               InkWell(
                 onTap: () {},
                 child: Icon(
