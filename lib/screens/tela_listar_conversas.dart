@@ -84,6 +84,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Cabeçalho "Conversas" + ícone "+"
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
             child: Row(
@@ -101,6 +102,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
               ],
             ),
           ),
+          // Campo de pesquisa
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Container(
@@ -153,6 +155,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         ? "Online"
                         : "Visto por último ontem";
 
+                    // CircleAvatar com foto real se disponível
+                    ImageProvider<Object>? avatarImage;
+                    if (user.otherUser.urlFotoPerfil != null &&
+                        user.otherUser.urlFotoPerfil!.isNotEmpty) {
+                      avatarImage = NetworkImage(user.otherUser.urlFotoPerfil!);
+                    } else {
+                      avatarImage = const AssetImage("assets/avatar.png");
+                    }
+
                     return ListTile(
                       onTap: () {
                         Navigator.of(context).push(
@@ -161,10 +172,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           ),
                         );
                       },
-                      leading: const CircleAvatar(
-                        backgroundImage: AssetImage("assets/avatar.png"),
+                      leading: CircleAvatar(
                         radius: 22,
                         backgroundColor: AppColors.icon,
+                        backgroundImage: avatarImage,
                       ),
                       title: Text(
                         user.otherUser.nome,
@@ -200,13 +211,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     context,
                     listen: false,
                   );
-
                   final userId = apiService.getUserId();
                   if (userId != null) {
                     try {
-                      // Buscar usuário completo da API
                       final user = await apiService.fetchCurrentUser();
-
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) =>
@@ -222,7 +230,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 },
                 child: Icon(Icons.person, color: AppColors.icon, size: 24),
               ),
-
               InkWell(
                 onTap: () {},
                 child: Icon(
