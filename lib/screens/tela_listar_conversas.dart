@@ -6,6 +6,7 @@ import 'package:my_new_app/models/chat.dart'; // Modelo Chat
 import 'tela_login.dart'; // Tela de Login
 import 'tela_conversa.dart'; // Tela de Conversa
 import '../utils/app_colors.dart'; // Paleta de cores customizadas
+import './contact/tela_adicionar_contato.dart';
 
 // Tela de lista de conversas (stateful porque precisa carregar dados da API)
 class ChatListScreen extends StatefulWidget {
@@ -18,12 +19,18 @@ class ChatListScreen extends StatefulWidget {
 class _ChatListScreenState extends State<ChatListScreen> {
   // Future que vai armazenar a lista de conversas vindas da API
   late Future<List<Chat>> _usersFuture;
+  bool _isHovered = false;
 
   @override
   void initState() {
     super.initState();
-    // Ao abrir a tela, já busca as conversas
-    _usersFuture = _fetchUsers();
+    _loadChats();
+  }
+
+  void _loadChats() {
+    setState(() {
+      _usersFuture = _fetchUsers();
+    });
   }
 
   // Busca conversas do backend
@@ -31,19 +38,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final apiService = Provider.of<ApiService>(context, listen: false);
     final authToken = apiService.getAuthToken();
 
-    // Se não houver token, redireciona para login
     if (authToken == null && mounted) {
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
       return [];
     }
 
     try {
-      // Faz requisição para buscar as conversas
       return await apiService.fetchChats();
     } catch (e) {
-      // Se a API retornar 403, força logout
       if (e.toString().contains('403') && mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -85,11 +89,35 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                Icon(Icons.add, color: Colors.white, size: 24),
+                Consumer<ApiService>(
+                  builder: (context, apiService, child) {
+                    return MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      onEnter: (_) => setState(() => _isHovered = true),
+                      onExit: (_) => setState(() => _isHovered = false),
+                      child: GestureDetector(
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => AddContact()),
+                          );
+                          _loadChats();
+                        },
+                        child: Container(
+                          padding: EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: _isHovered ? Colors.white.withOpacity(0.2) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(Icons.add, color: Colors.white, size: 24),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
           ),
-
           // Campo de pesquisa
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
