@@ -40,9 +40,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final authToken = apiService.getAuthToken();
 
     if (authToken == null && mounted) {
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
       return [];
     }
 
