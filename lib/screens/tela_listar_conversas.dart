@@ -1,8 +1,8 @@
 // Imports necessários
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart'; 
+import 'package:provider/provider.dart';
 import 'package:my_new_app/services/api_service.dart';
-import 'package:my_new_app/models/chat.dart'; 
+import 'package:my_new_app/models/chat.dart';
 import 'tela_login.dart';
 import 'tela_conversa.dart';
 import '../utils/app_colors.dart';
@@ -35,9 +35,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final authToken = apiService.getAuthToken();
 
     if (authToken == null && mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
       return [];
     }
 
@@ -152,58 +152,48 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       const Divider(color: Colors.grey, indent: 70),
                   itemBuilder: (context, index) {
                     final user = _filteredUsers[index];
-                    String status =
-                        index == 1 ? "Online" : "Visto por último ontem";
+                    String status = index == 1
+                        ? "Online"
+                        : "Visto por último ontem";
 
-                      return ListTile(
-                        onTap: () {
-                          // Abre a tela de chat ao clicar
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ChatScreen(chatUser: user),
-                            ),
-                          );
-                        },
-                        leading: CircleAvatar(
-                          radius: 22,
-                          backgroundColor: AppColors.icon,
-                          backgroundImage:
-                              user.otherUser.urlFotoPerfil != null &&
-                                  user.otherUser.urlFotoPerfil!.isNotEmpty
-                              ? NetworkImage(user.otherUser.urlFotoPerfil!)
-                              : null,
-                          child:
-                              user.otherUser.urlFotoPerfil == null ||
-                                  user.otherUser.urlFotoPerfil!.isEmpty
-                              ? Image.asset("assets/avatar.png")
-                              : null,
-                        ),
-
-                        title: Text(
-                          user.otherUser.nome,
-                          style: TextStyle(
-                            color: AppColors.onBackground,
-                            fontWeight: FontWeight.w500,
+                    return ListTile(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ChatScreen(chatUser: user),
                           ),
+                        );
+                      },
+                      leading: CircleAvatar(
+                        radius: 22,
+                        backgroundColor: AppColors.icon,
+                        backgroundImage:
+                            user.otherUser.urlFotoPerfil != null &&
+                                user.otherUser.urlFotoPerfil!.isNotEmpty
+                            ? NetworkImage(user.otherUser.urlFotoPerfil!)
+                            : null,
+                        child:
+                            user.otherUser.urlFotoPerfil == null ||
+                                user.otherUser.urlFotoPerfil!.isEmpty
+                            ? Image.asset("assets/avatar.png")
+                            : null,
+                      ),
+                      title: Text(
+                        user.otherUser.nome,
+                        style: TextStyle(
+                          color: AppColors.onBackground,
+                          fontWeight: FontWeight.w500,
                         ),
-                        subtitle: Text(
-                          status,
-                          style: TextStyle(
-                            color: AppColors.onBackground.withOpacity(0.7),
-                          ),
+                      ),
+                      subtitle: Text(
+                        status,
+                        style: TextStyle(
+                          color: AppColors.onBackground.withOpacity(0.7),
                         ),
-                      );
-                    },
-                  );
-                } else {
-                  // Caso não haja dados
-                  return Center(
-                    child: Text(
-                      "Nenhum contato encontrado.",
-                      style: TextStyle(color: AppColors.onBackground),
-                    ),
-                  );
-                }
+                      ),
+                    );
+                  },
+                );
               },
             ),
           ),
