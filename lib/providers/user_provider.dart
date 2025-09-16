@@ -13,8 +13,6 @@ class UserProvider extends ChangeNotifier {
 
   void updateUser({String? nome, String? email, String? fotoPerfil}) {
     if (_user != null) {
-      print("eai man");
-      print(_user);
       _user = _user!.copyWith(
         nome: nome ?? _user!.nome,
         email: email ?? _user!.email,

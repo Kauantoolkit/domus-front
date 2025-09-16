@@ -45,13 +45,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
       // Faz requisição para buscar as conversas
       final chats = await apiService.fetchChats();
 
-      // DEBUG: print de cada user retornado
-      for (var chat in chats) {
-        print(
-          '[DEBUG] ChatId: ${chat.id}, User: ${chat.otherUser.nome}, URL Foto: ${chat.otherUser.urlFotoPerfil}',
-        );
-      }
-
       return chats;
     } catch (e) {
       // Se a API retornar 403, força logout
@@ -160,11 +153,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       String status = index == 1
                           ? "Online"
                           : "Visto por último ontem";
-
-                      // DEBUG: print do URL da imagem ao renderizar
-                      print(
-                        '[DEBUG] Renderizando CircleAvatar para ${user.otherUser.nome} - URL: ${user.otherUser.urlFotoPerfil}',
-                      );
 
                       return ListTile(
                         onTap: () {

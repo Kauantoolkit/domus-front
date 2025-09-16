@@ -1,5 +1,3 @@
-// Arquivo: lib/screens/chat_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -194,11 +192,7 @@ class ChatScreen extends StatelessWidget {
                   FloatingActionButton(
                     onPressed: provider.isMessageNotEmpty
                         ? () {
-                            print(
-                              "pressionou o botão e tentou enviar mensagem",
-                            );
                             provider.sendMessage();
-                            print("pós provider.sendmessage()");
                           }
                         : null,
                     backgroundColor: AppColors.accent,
