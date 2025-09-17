@@ -27,7 +27,7 @@ class ChatScreen extends StatelessWidget {
               CircleAvatar(
                 backgroundImage: NetworkImage(chatUser.otherUser.imageUrl),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 20),
               Text(chatUser.otherUser.nome),
             ],
           ),

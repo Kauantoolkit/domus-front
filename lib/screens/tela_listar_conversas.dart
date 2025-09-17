@@ -5,6 +5,7 @@ import 'package:my_new_app/models/chat.dart';
 import 'tela_login.dart';
 import 'tela_conversa.dart';
 import '../utils/app_colors.dart';
+import '../components/domus_header.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -72,14 +73,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(50),
-        child: Container(
-          color: AppColors.background,
-          alignment: Alignment.center,
-          child: Image.asset("assets/images/logo.png", height: 30),
-        ),
-      ),
+      appBar: const DomusHeader(),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
