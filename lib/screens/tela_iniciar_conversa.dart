@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/api_service.dart';
 import '../models/user.dart';
 import 'tela_login.dart';
+import '../components/domus_header.dart';
 
 class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key});
@@ -48,7 +49,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Contatos')),
+      appBar: const DomusHeader(),
       body: FutureBuilder<List<User>>(
         future: _contactsFuture,
         builder: (context, snapshot) {
