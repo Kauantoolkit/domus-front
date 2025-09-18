@@ -6,7 +6,9 @@ import 'tela_login.dart';
 import 'tela_conversa.dart';
 import '../utils/app_colors.dart';
 import '../components/domus_header.dart';
+import './contact/tela_adicionar_contato.dart';
 
+// Tela de lista de conversas (stateful porque precisa carregar dados da API)
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
 
@@ -19,12 +21,19 @@ class _ChatListScreenState extends State<ChatListScreen> {
   List<Chat> _allUsers = [];
   List<Chat> _filteredUsers = [];
   final TextEditingController _searchController = TextEditingController();
+  bool _isHovered = false;
 
   @override
   void initState() {
     super.initState();
-    _usersFuture = _fetchUsers();
-    _searchController.addListener(_filterUsers);
+    _loadChats();
+  }
+
+  void _loadChats() {
+    setState(() {
+      _usersFuture = _fetchUsers();
+      _searchController.addListener(_filterUsers);
+    });
   }
 
   Future<List<Chat>> _fetchUsers() async {
@@ -90,7 +99,36 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                Icon(Icons.add, color: Colors.white, size: 24),
+                Consumer<ApiService>(
+                  builder: (context, apiService, child) {
+                    return MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      onEnter: (_) => setState(() => _isHovered = true),
+                      onExit: (_) => setState(() => _isHovered = false),
+                      child: GestureDetector(
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => AddContact(),
+                            ),
+                          );
+                          _loadChats();
+                        },
+                        child: Container(
+                          padding: EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: _isHovered
+                                ? Colors.white.withOpacity(0.2)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(Icons.add, color: Colors.white, size: 24),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -142,8 +180,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       const Divider(color: Colors.grey, indent: 70),
                   itemBuilder: (context, index) {
                     final user = _filteredUsers[index];
-                    String status =
-                        index == 1 ? "Online" : "Visto por último ontem";
+                    String status = index == 1
+                        ? "Online"
+                        : "Visto por último ontem";
 
                     return ListTile(
                       onTap: () {

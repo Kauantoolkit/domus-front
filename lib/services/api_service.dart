@@ -21,11 +21,19 @@ class ApiService extends ChangeNotifier {
   String? _userId;
   String? _userName; // ✅ NOVO: Campo para o nome
 
+  bool _isInitialized = false;
+
   ApiService() : _dio = Dio() {
     _dio.interceptors.add(
       LogInterceptor(requestBody: true, responseBody: true),
     );
-    _loadAuthData();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    await _loadAuthData();
+    _isInitialized = true;
+    notifyListeners();
   }
 
   Future<void> _saveAuthData(
@@ -124,6 +132,31 @@ class ApiService extends ChangeNotifier {
     } on DioException catch (e) {
       throw Exception(
         'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> adicionarContato(Map<String, dynamic> contatoData) async {
+    if (!_isInitialized) {
+      await _initialize();
+    }
+
+    final url = '$_baseUrl/v1/contatos';
+    try {
+      final response = await _dio.post(
+        url,
+        data: contatoData,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 201) {
+        return response.data;
+      } else {
+        throw Exception('Falha ao adicionar contato: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro ao adicionar contato: ${e.response?.data?['message'] ?? e.message}',
       );
     }
   }
