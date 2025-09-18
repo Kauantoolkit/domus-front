@@ -287,7 +287,7 @@ class ApiService extends ChangeNotifier {
       if (nome != null) 'nome': nome,
       if (email != null) 'email': email,
       if (fotoBase64 != null)
-        'fotoBase64': fotoBase64, // ⚠️ nome do campo correto
+        'fotoBase64': fotoBase64,
     };
 
     try {
@@ -299,7 +299,6 @@ class ApiService extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         final data = response.data;
-        // Retorna um User já com a url da foto de perfil
         return User(
           id: data['id'],
           nome: data['nome'],
@@ -323,7 +322,7 @@ class ApiService extends ChangeNotifier {
       throw Exception('Token de autenticação não encontrado.');
     }
 
-    final url = '$_baseUrl/users/me'; // ou a rota que retorna o usuário logado
+    final url = '$_baseUrl/users/me';
     try {
       final response = await _dio.get(
         url,

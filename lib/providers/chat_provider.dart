@@ -8,7 +8,7 @@ import 'package:uuid/uuid.dart';
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/models/message.dart';
 
-// Enum para gerenciar o estado da conexão
+
 enum ChatConnectionState { connecting, connected, failed, idle }
 
 class ChatProvider with ChangeNotifier {
@@ -174,9 +174,9 @@ class ChatProvider with ChangeNotifier {
 
   void sendMessage() async {
     if (!isMessageNotEmpty || _chatId == null) {
-      print("FALHOU: Mensagem está vazia ou chatId é nulo.");
-      return;
-    }
+  throw Exception("Mensagem está vazia ou chatId é nulo.");
+}
+
 
     final String messageText = messageController.text.trim();
     final localId = const Uuid().v4();
@@ -244,15 +244,18 @@ class ChatProvider with ChangeNotifier {
         notifyListeners();
       }
 
-      print("Requisição HTTP POST para enviar mensagem enviada com sucesso.");
+      
     } catch (e) {
-      print("Erro ao enviar a mensagem via HTTP POST: $e");
 
-      final index = _messages.indexWhere((msg) => msg.localId == localId);
-      if (index != -1) {
-        _messages[index] = _messages[index].copyWith(status: 'error');
-        notifyListeners();
-      }
+        final index = _messages.indexWhere((msg) => msg.localId == localId);
+              if (index != -1) {
+                _messages[index] = _messages[index].copyWith(status: 'error');
+                notifyListeners();
+              }
+
+      throw Exception("Erro ao enviar a mensagem via HTTP POST: $e");
+
+      
     }
   }
 

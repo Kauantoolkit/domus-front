@@ -1,4 +1,3 @@
-// Imports necessários
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:my_new_app/services/api_service.dart';
@@ -253,7 +252,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   final userId = apiService.getUserId();
                   if (userId != null) {
                     try {
-                      // Buscar usuário completo da API
                       final user = await apiService.fetchCurrentUser();
 
                       Navigator.of(context).push(
