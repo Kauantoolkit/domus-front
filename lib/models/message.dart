@@ -6,8 +6,7 @@
 /// quanto mensagens que contêm uma imagem, além de um campo de status
 /// para gerenciar o estado de envio.
 class Message {
-  final int?
-  id; // ✅ ATUALIZADO: Agora é um tipo int, pois é assim que o backend retorna.
+  final int?id;
   final String? text;
   final String senderId;
   final String senderName;
@@ -46,7 +45,7 @@ class Message {
       isRead: false, // Mantém o valor padrão
       localId: json['localId'] as String?,
       status:
-          'sent', // ✅ Adicionado o status de "sent" para mensagens recebidas do backend.
+          'sent',
     );
   }
 

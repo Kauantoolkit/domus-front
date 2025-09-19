@@ -14,16 +14,13 @@ class User {
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
-    // trata id que pode vir como int ou string
     final rawId = json['id'];
     final int id = rawId is int ? rawId : int.tryParse(rawId.toString()) ?? 0;
 
-    // pega roles defensivamente (pode vir null ou lista)
     final rolesFromJson =
         (json['roles'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
         <String>[];
 
-    // tenta urlFotoPerfil primeiro, depois fotoPerfil, senão placeholder
     final foto =
         (json['urlFotoPerfil'] as String?) ??
         (json['fotoPerfil'] as String?) ??

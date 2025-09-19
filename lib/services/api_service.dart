@@ -315,8 +315,7 @@ class ApiService extends ChangeNotifier {
       );
     }
   }
-
-  // Dentro de ApiService
+  
   Future<User> fetchCurrentUser() async {
     if (_authToken == null) {
       throw Exception('Token de autenticação não encontrado.');

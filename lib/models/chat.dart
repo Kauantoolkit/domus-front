@@ -13,7 +13,7 @@ class Chat {
 
   factory Chat.fromJson(Map<String, dynamic> json) {
     final userJson = json['otherUser'] as Map<String, dynamic>;
-    // Tenta pegar a URL do backend, se não existir usa placeholder
+
     final url =
         userJson['fotoPerfil'] as String? ?? 'https://placehold.co/100x100/png';
 
