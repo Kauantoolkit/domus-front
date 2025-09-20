@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../utils/app_colors.dart';
 import '../tela_login.dart';
 import '../../services/api_service.dart';
+import '../../components/footer.dart';
 
 class AddContact extends StatefulWidget {
   @override
@@ -26,13 +27,9 @@ class _FormularioScreenState extends State<AddContact> {
   }
 
   Future<void> _salvarDados() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
       await ApiService().adicionarContato({
@@ -40,16 +37,16 @@ class _FormularioScreenState extends State<AddContact> {
         'sobrenome': _sobrenomeController.text,
         'email': _emailController.text,
       });
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text('Contato salvo com sucesso!'),
           backgroundColor: Colors.green,
         ),
       );
-      
+
       Navigator.pop(context, true);
-      
+
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -58,17 +55,16 @@ class _FormularioScreenState extends State<AddContact> {
         ),
       );
       Navigator.pop(context, false);
+
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF424242),
+      backgroundColor: const Color(0xFF424242),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(50),
         child: Container(
@@ -82,19 +78,17 @@ class _FormularioScreenState extends State<AddContact> {
                     onEnter: (_) => setState(() => _isBackHovered = true),
                     onExit: (_) => setState(() => _isBackHovered = false),
                     child: GestureDetector(
-                      onTap: () {
-                        Navigator.pop(context);
-                      },
+                      onTap: () => Navigator.pop(context),
                       child: Container(
-                        padding: EdgeInsets.all(12),
-                        margin: EdgeInsets.only(left: 8),
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(left: 8),
                         decoration: BoxDecoration(
                           color: _isBackHovered 
                               ? Colors.white.withOpacity(0.1) 
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Icon(
+                        child: const Icon(
                           Icons.arrow_back,
                           color: Colors.white70,
                           size: 24,
@@ -109,23 +103,23 @@ class _FormularioScreenState extends State<AddContact> {
                   child: Image.asset("assets/images/logo.png", height: 30),
                 ),
               ),
-              SizedBox(width: 48),
+              const SizedBox(width: 48),
             ],
           ),
         ),
       ),
       body: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.0),
+        padding: const EdgeInsets.symmetric(horizontal: 24.0),
         child: Form(
           key: _formKey,
           child: Column(
             children: [
-              SizedBox(height: 40),
+              const SizedBox(height: 40),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12.0, right: 16.0),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12.0, right: 16.0),
                     child: Icon(
                       Icons.person_outline,
                       color: Colors.white70,
@@ -135,99 +129,23 @@ class _FormularioScreenState extends State<AddContact> {
                   Expanded(
                     child: Column(
                       children: [
-                        Container(
-                          margin: EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: TextFormField(
-                            controller: _nomeController,
-                            decoration: InputDecoration(
-                              hintText: 'Nome',
-                              hintStyle: TextStyle(color: Colors.grey[600]),
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 16,
-                              ),
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Nome é obrigatório';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-
-                        Container(
-                          margin: EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: TextFormField(
-                            controller: _sobrenomeController,
-                            decoration: InputDecoration(
-                              hintText: 'Sobrenome',
-                              hintStyle: TextStyle(color: Colors.grey[600]),
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 16,
-                              ),
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Sobrenome é obrigatório';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                        
-                        Container(
-                          margin: EdgeInsets.only(bottom: 40),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: TextFormField(
-                            controller: _emailController,
-                            decoration: InputDecoration(
-                              hintText: 'Email',
-                              hintStyle: TextStyle(color: Colors.grey[600]),
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 16,
-                              ),
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Email é obrigatório';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
+                        _buildTextField(_nomeController, 'Nome', 'Nome é obrigatório'),
+                        _buildTextField(_sobrenomeController, 'Sobrenome', 'Sobrenome é obrigatório'),
+                        _buildTextField(_emailController, 'Email', 'Email é obrigatório'),
                       ],
                     ),
                   ),
                 ],
               ),
-              
-              Spacer(),
-              
+              const Spacer(),
               Container(
                 width: double.infinity,
-                margin: EdgeInsets.only(bottom: 100),
+                margin: const EdgeInsets.only(bottom: 100),
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _salvarDados,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey[300],
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -256,44 +174,45 @@ class _FormularioScreenState extends State<AddContact> {
           ),
         ),
       ),
-      
-      bottomNavigationBar: Material(
-        color: AppColors.footerBackground,
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              InkWell(
-                onTap: () {},
-                child: Icon(Icons.person, color: AppColors.icon, size: 24),
-              ),
-              InkWell(
-                onTap: () {},
-                child: Icon(
-                  Icons.chat_bubble_outline,
-                  color: AppColors.icon,
-                  size: 24,
-                ),
-              ),
-              PopupMenuButton<String>(
-                icon: Icon(Icons.more_horiz, color: AppColors.icon, size: 24),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                onSelected: (value) {
-                  if (value == 'logout') {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    );
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'logout', child: Text('Sair')),
-                ],
-              ),
-            ],
-          ),
+      bottomNavigationBar: Footer(
+        currentIndex: -1,
+        onTap: (index) {
+          switch (index) {
+            case 0:
+              Navigator.pushNamed(context, "/perfil");
+              break;
+            case 1:
+              break;
+            case 2:
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
+              break;
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildTextField(TextEditingController controller, String hint, String error) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: TextFormField(
+        controller: controller,
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: TextStyle(color: Colors.grey[600]),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
+        validator: (value) {
+          if (value == null || value.trim().isEmpty) return error;
+          return null;
+        },
       ),
     );
   }
