@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
 import '../models/user.dart';
 import '../utils/app_colors.dart';
+import '../components/footer.dart';
 
 class UpdateUserScreen extends StatefulWidget {
   final ApiService apiService;
@@ -114,11 +115,9 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                           backgroundImage: _selectedImage != null
                               ? FileImage(_selectedImage!)
                               : (_user!.urlFotoPerfil.isNotEmpty
-                                        ? NetworkImage(_user!.urlFotoPerfil)
-                                        : null)
-                                    as ImageProvider<Object>?,
-                          child:
-                              _selectedImage == null &&
+                                  ? NetworkImage(_user!.urlFotoPerfil)
+                                  : null) as ImageProvider<Object>?,
+                          child: _selectedImage == null &&
                                   (_user!.urlFotoPerfil.isEmpty)
                               ? const Icon(Icons.person, size: 50)
                               : null,
@@ -148,6 +147,7 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                 ),
               ),
       ),
+      bottomNavigationBar: Footer(currentIndex: 0),
     );
   }
 }
