@@ -5,6 +5,8 @@ import 'package:my_new_app/models/chat.dart';
 import 'tela_login.dart';
 import 'tela_conversa.dart';
 import '../utils/app_colors.dart';
+import 'tela_editar_perfil.dart';
+import '../models/user.dart';
 import './contact/tela_adicionar_contato.dart';
 import '../components/footer.dart';
 
@@ -40,9 +42,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final authToken = apiService.getAuthToken();
 
     if (authToken == null && mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
       return [];
     }
 
@@ -198,10 +200,19 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           ),
                         );
                       },
-                      leading: const CircleAvatar(
-                        backgroundImage: AssetImage("assets/avatar.png"),
+                      leading: CircleAvatar(
                         radius: 22,
                         backgroundColor: AppColors.icon,
+                        backgroundImage:
+                            user.otherUser.urlFotoPerfil != null &&
+                                user.otherUser.urlFotoPerfil!.isNotEmpty
+                            ? NetworkImage(user.otherUser.urlFotoPerfil!)
+                            : null,
+                        child:
+                            user.otherUser.urlFotoPerfil == null ||
+                                user.otherUser.urlFotoPerfil!.isEmpty
+                            ? Image.asset("assets/avatar.png")
+                            : null,
                       ),
                       title: Text(
                         user.otherUser.nome,
