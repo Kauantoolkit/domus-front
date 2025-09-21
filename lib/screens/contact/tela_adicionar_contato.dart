@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../utils/app_colors.dart';
 import '../tela_login.dart';
 import '../../services/api_service.dart';
+import '../../components/footer.dart';
 
 class AddContact extends StatefulWidget {
   @override
@@ -256,45 +257,7 @@ class _FormularioScreenState extends State<AddContact> {
           ),
         ),
       ),
-      
-      bottomNavigationBar: Material(
-        color: AppColors.footerBackground,
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              InkWell(
-                onTap: () {},
-                child: Icon(Icons.person, color: AppColors.icon, size: 24),
-              ),
-              InkWell(
-                onTap: () {},
-                child: Icon(
-                  Icons.chat_bubble_outline,
-                  color: AppColors.icon,
-                  size: 24,
-                ),
-              ),
-              PopupMenuButton<String>(
-                icon: Icon(Icons.more_horiz, color: AppColors.icon, size: 24),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                onSelected: (value) {
-                  if (value == 'logout') {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    );
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'logout', child: Text('Sair')),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+      bottomNavigationBar: const Footer(currentIndex: -1),
     );
   }
 }
