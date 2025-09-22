@@ -42,7 +42,7 @@ class Footer extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             InkWell(
-              onTap: () => _openEditProfile(context),
+              onTap: currentIndex == 0 ? null : () => _openEditProfile(context),
               child: Icon(
                 Icons.person,
                 color: currentIndex == 0
@@ -52,14 +52,16 @@ class Footer extends StatelessWidget {
               ),
             ),
             InkWell(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ChatListScreen(),
-                  ),
-                );
-              },
+              onTap: currentIndex == 1
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ChatListScreen(),
+                        ),
+                      );
+                    },
               child: Icon(
                 Icons.chat_bubble_outline,
                 color: currentIndex == 1
