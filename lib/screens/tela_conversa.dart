@@ -33,7 +33,6 @@ class ChatScreen extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // FOTO do usuário ao invés da seta
                   Padding(
                     padding: const EdgeInsets.only(left: 8.0),
                     child: CircleAvatar(
