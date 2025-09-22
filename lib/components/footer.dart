@@ -4,37 +4,29 @@ import '../screens/tela_login.dart';
 import '../screens/tela_editar_perfil.dart';
 import '../services/api_service.dart';
 import '../utils/app_colors.dart';
+import 'package:provider/provider.dart';
 
 class Footer extends StatelessWidget {
   final int currentIndex;
   final Function(int)? onTap;
 
-  const Footer({
-    super.key,
-    this.currentIndex = -1,
-    this.onTap,
-  });
+  const Footer({super.key, this.currentIndex = -1, this.onTap});
 
   Future<void> _logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
   }
 
-  Future<void> _openEditProfile(BuildContext context) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token') ?? '';
-    final userId = prefs.getString('user_id') ?? '';
-    final userName = prefs.getString('user_name') ?? '';
+  void _openEditProfile(BuildContext context) {
+    final apiService = Provider.of<ApiService>(context, listen: false);
 
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => UpdateUserScreen(
-          apiService: ApiService()..setAuthData(token, userId, userName),
-        ),
+        builder: (_) => UpdateUserScreen(apiService: apiService),
       ),
     );
   }
