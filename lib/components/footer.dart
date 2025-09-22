@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../screens/tela_login.dart';
 import '../screens/tela_editar_perfil.dart';
+import '../screens/tela_listar_conversas.dart';
 import '../services/api_service.dart';
 import '../utils/app_colors.dart';
 import 'package:provider/provider.dart';
@@ -50,12 +51,22 @@ class Footer extends StatelessWidget {
                 size: 24,
               ),
             ),
-            Icon(
-              Icons.chat_bubble_outline,
-              color: currentIndex == 1
-                  ? AppColors.highlightBlue
-                  : AppColors.icon,
-              size: 24,
+            InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ChatListScreen(),
+                  ),
+                );
+              },
+              child: Icon(
+                Icons.chat_bubble_outline,
+                color: currentIndex == 1
+                    ? AppColors.highlightBlue
+                    : AppColors.icon,
+                size: 24,
+              ),
             ),
             PopupMenuButton<String>(
               icon: Icon(
