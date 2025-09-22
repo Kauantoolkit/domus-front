@@ -8,8 +8,8 @@ import '../utils/app_colors.dart';
 import 'tela_editar_perfil.dart';
 import '../models/user.dart';
 import './contact/tela_adicionar_contato.dart';
+import '../components/footer.dart';
 
-// Tela de lista de conversas (stateful porque precisa carregar dados da API)
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
 
@@ -235,66 +235,18 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: Material(
-        color: AppColors.footerBackground,
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              InkWell(
-                onTap: () async {
-                  final apiService = Provider.of<ApiService>(
-                    context,
-                    listen: false,
-                  );
-
-                  final userId = apiService.getUserId();
-                  if (userId != null) {
-                    try {
-                      final user = await apiService.fetchCurrentUser();
-
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              UpdateUserScreen(apiService: apiService),
-                        ),
-                      );
-                    } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Erro ao carregar perfil: $e')),
-                      );
-                    }
-                  }
-                },
-                child: Icon(Icons.person, color: AppColors.icon, size: 24),
-              ),
-              InkWell(
-                onTap: () {},
-                child: Icon(
-                  Icons.chat_bubble_outline,
-                  color: AppColors.icon,
-                  size: 24,
-                ),
-              ),
-              PopupMenuButton<String>(
-                icon: Icon(Icons.more_horiz, color: AppColors.icon, size: 24),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                onSelected: (value) {
-                  if (value == 'logout') {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    );
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'logout', child: Text('Sair')),
-                ],
-              ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: Footer(
+        currentIndex: 1,
+        onTap: (index) {
+          if (index == 0) {
+            Navigator.pushNamed(context, "/perfil");
+          } else if (index == 1) {
+          } else if (index == 2) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+            );
+          }
+        },
       ),
     );
   }

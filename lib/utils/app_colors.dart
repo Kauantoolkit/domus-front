@@ -25,4 +25,8 @@ class AppColors {
   static const Color footerBackground = Color(0xFFEFEFEF);
 
   static const Color searchBackground = Color(0xFFF7F7FC); 
+  
+// Azul para destaque de ícones selecionados
+  static const Color highlightBlue = Color(0xFF00BCD4); 
+
 }
