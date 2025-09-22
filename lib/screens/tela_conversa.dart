@@ -4,6 +4,7 @@ import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'package:my_new_app/providers/chat_provider.dart' as chat_provider;
+import 'package:my_new_app/components/footer.dart';
 
 class ChatScreen extends StatelessWidget {
   final Chat chatUser;
@@ -32,21 +33,17 @@ class ChatScreen extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  // FOTO do usuário ao invés da seta
                   Padding(
                     padding: const EdgeInsets.only(left: 8.0),
-                    child: IconButton(
-                      icon: Icon(
-                        Icons.arrow_back_rounded,
-                        size: 32,
-                        color: AppColors.iconGray,
+                    child: CircleAvatar(
+                      radius: 20,
+                      backgroundImage: NetworkImage(
+                        chatUser.otherUser.urlFotoPerfil,
                       ),
-                      onPressed: () => Navigator.pop(context),
                     ),
                   ),
-                  Image.asset(
-                    'assets/images/logo.png',
-                    height: 36,
-                  ),
+                  Image.asset('assets/images/logo.png', height: 36),
                   const SizedBox(width: 48),
                 ],
               ),
@@ -77,12 +74,15 @@ class ChatScreen extends StatelessWidget {
             _buildInputArea(),
           ],
         ),
+        bottomNavigationBar: const Footer(),
       ),
     );
   }
 
   Widget _buildMessageList(
-      BuildContext context, chat_provider.ChatProvider provider) {
+    BuildContext context,
+    chat_provider.ChatProvider provider,
+  ) {
     return ListView.builder(
       reverse: true,
       controller: provider.scrollController,
@@ -102,21 +102,18 @@ class ChatScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 6.0),
                 child: CircleAvatar(
                   radius: 14,
-                  backgroundImage: (chatUser.otherUser.urlFotoPerfil != null &&
-                          chatUser.otherUser.urlFotoPerfil!.isNotEmpty)
-                      ? NetworkImage(chatUser.otherUser.urlFotoPerfil!)
-                      : null,
-                  child: (chatUser.otherUser.urlFotoPerfil == null ||
-                          chatUser.otherUser.urlFotoPerfil!.isEmpty)
-                      ? const Icon(Icons.person, size: 28)
-                      : null,
+                  backgroundImage: NetworkImage(
+                    chatUser.otherUser.urlFotoPerfil,
+                  ),
                 ),
               ),
             Flexible(
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 4),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: isMe
                       ? AppColors.secondaryMessage
@@ -172,8 +169,10 @@ class ChatScreen extends StatelessWidget {
             );
           case chat_provider.ChatConnectionState.connected:
             return Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12.0,
+                vertical: 8.0,
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -205,8 +204,9 @@ class ChatScreen extends StatelessWidget {
                   const SizedBox(width: 10),
                   SendButton(
                     enabled: provider.isMessageNotEmpty,
-                    onTap:
-                        provider.isMessageNotEmpty ? provider.sendMessage : null,
+                    onTap: provider.isMessageNotEmpty
+                        ? provider.sendMessage
+                        : null,
                   ),
                 ],
               ),
@@ -258,9 +258,8 @@ class _SendButtonState extends State<SendButton> {
         duration: const Duration(milliseconds: 100),
         curve: Curves.easeInOut,
         child: CircleAvatar(
-          backgroundColor: widget.enabled
-              ? AppColors.iconGray
-              : AppColors.iconGray.withOpacity(0.5),
+          backgroundColor:
+              widget.enabled ? AppColors.icongrayy : AppColors.iconGray,
           radius: 24,
           child: const Icon(Icons.send, color: AppColors.onBackground),
         ),
