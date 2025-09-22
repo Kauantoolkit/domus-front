@@ -90,6 +90,7 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
       appBar: AppBar(
         title: const Text('Editar Perfil'),
         backgroundColor: AppColors.background,
+        automaticallyImplyLeading: false,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),

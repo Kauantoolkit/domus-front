@@ -16,7 +16,6 @@ class _FormularioScreenState extends State<AddContact> {
   final _emailController = TextEditingController();
   
   bool _isLoading = false;
-  bool _isBackHovered = false;
 
   @override
   void dispose() {
@@ -43,7 +42,7 @@ class _FormularioScreenState extends State<AddContact> {
       });
       
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text('Contato salvo com sucesso!'),
           backgroundColor: Colors.green,
         ),
@@ -69,64 +68,35 @@ class _FormularioScreenState extends State<AddContact> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF424242),
+      backgroundColor: const Color(0xFF424242),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(50),
         child: Container(
           color: AppColors.background,
           child: Row(
             children: [
-              StatefulBuilder(
-                builder: (context, setState) {
-                  return MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    onEnter: (_) => setState(() => _isBackHovered = true),
-                    onExit: (_) => setState(() => _isBackHovered = false),
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.pop(context);
-                      },
-                      child: Container(
-                        padding: EdgeInsets.all(12),
-                        margin: EdgeInsets.only(left: 8),
-                        decoration: BoxDecoration(
-                          color: _isBackHovered 
-                              ? Colors.white.withOpacity(0.1) 
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          Icons.arrow_back,
-                          color: Colors.white70,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
               Expanded(
                 child: Center(
                   child: Image.asset("assets/images/logo.png", height: 30),
                 ),
               ),
-              SizedBox(width: 48),
+              const SizedBox(width: 48),
             ],
           ),
         ),
       ),
       body: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.0),
+        padding: const EdgeInsets.symmetric(horizontal: 24.0),
         child: Form(
           key: _formKey,
           child: Column(
             children: [
-              SizedBox(height: 40),
+              const SizedBox(height: 40),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12.0, right: 16.0),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12.0, right: 16.0),
                     child: Icon(
                       Icons.person_outline,
                       color: Colors.white70,
@@ -137,7 +107,7 @@ class _FormularioScreenState extends State<AddContact> {
                     child: Column(
                       children: [
                         Container(
-                          margin: EdgeInsets.only(bottom: 16),
+                          margin: const EdgeInsets.only(bottom: 16),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
@@ -148,7 +118,7 @@ class _FormularioScreenState extends State<AddContact> {
                               hintText: 'Nome',
                               hintStyle: TextStyle(color: Colors.grey[600]),
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
+                              contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 16,
                               ),
@@ -161,9 +131,8 @@ class _FormularioScreenState extends State<AddContact> {
                             },
                           ),
                         ),
-
                         Container(
-                          margin: EdgeInsets.only(bottom: 16),
+                          margin: const EdgeInsets.only(bottom: 16),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
@@ -174,7 +143,7 @@ class _FormularioScreenState extends State<AddContact> {
                               hintText: 'Sobrenome',
                               hintStyle: TextStyle(color: Colors.grey[600]),
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
+                              contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 16,
                               ),
@@ -187,9 +156,8 @@ class _FormularioScreenState extends State<AddContact> {
                             },
                           ),
                         ),
-                        
                         Container(
-                          margin: EdgeInsets.only(bottom: 40),
+                          margin: const EdgeInsets.only(bottom: 40),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
@@ -200,7 +168,7 @@ class _FormularioScreenState extends State<AddContact> {
                               hintText: 'Email',
                               hintStyle: TextStyle(color: Colors.grey[600]),
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
+                              contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 16,
                               ),
@@ -218,17 +186,15 @@ class _FormularioScreenState extends State<AddContact> {
                   ),
                 ],
               ),
-              
-              Spacer(),
-              
+              const Spacer(),
               Container(
                 width: double.infinity,
-                margin: EdgeInsets.only(bottom: 100),
+                margin: const EdgeInsets.only(bottom: 100),
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _salvarDados,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey[300],
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
