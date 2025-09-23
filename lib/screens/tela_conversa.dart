@@ -1,3 +1,5 @@
+// Arquivo: lib/screens/chat_screen.dart
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +7,7 @@ import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'package:my_new_app/providers/chat_provider.dart' as chat_provider;
+import 'package:my_new_app/components/domus_header.dart';
 
 // A tela de UI, agora um StatelessWidget que consome o ChatProvider
 class ChatScreen extends StatelessWidget {
@@ -19,17 +22,7 @@ class ChatScreen extends StatelessWidget {
         otherUserId: chatUser.otherUser.id.toString(),
       ),
       child: Scaffold(
-        appBar: AppBar(
-          title: Row(
-            children: [
-              CircleAvatar(
-                backgroundImage: NetworkImage(chatUser.otherUser.urlFotoPerfil),
-              ),
-              const SizedBox(width: 20),
-              Text(chatUser.otherUser.nome),
-            ],
-          ),
-        ),
+        appBar: const DomusHeader(),
         body: Column(
           children: [
             Expanded(
@@ -95,13 +88,11 @@ class ChatScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Exibe a imagem se o URL existir.
-                if (message.urlFotoPerfil != null &&
-                    message.urlFotoPerfil!.isNotEmpty)
+                if (message.urlFotoPerfil != null && message.urlFotoPerfil!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8.0),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      // Usa o operador '!' pois já verificamos que não é nulo.
                       child: Image.network(
                         message.urlFotoPerfil!,
                         width: 200,
@@ -192,7 +183,9 @@ class ChatScreen extends StatelessWidget {
                   FloatingActionButton(
                     onPressed: provider.isMessageNotEmpty
                         ? () {
+                            print("pressionou o botão e tentou enviar mensagem");
                             provider.sendMessage();
+                            print("pós provider.sendmessage()");
                           }
                         : null,
                     backgroundColor: AppColors.accent,

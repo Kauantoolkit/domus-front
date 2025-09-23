@@ -6,7 +6,7 @@
 /// quanto mensagens que contêm uma imagem, além de um campo de status
 /// para gerenciar o estado de envio.
 class Message {
-  final int?id;
+  final int? id;
   final String? text;
   final String senderId;
   final String senderName;
@@ -35,7 +35,7 @@ class Message {
     return Message(
       id: json['id'] as int?, // ✅ ATUALIZADO: Converte para int.
       text: json['conteudo'] as String?,
-      urlFotoPerfil: json['fotoPerfil'] as String?,
+      urlFotoPerfil: (json['urlFotoPerfil'] as String?) ?? (json['fotoPerfil'] as String?),
       senderId: (json['remetenteId'] ?? '0').toString(),
       senderName: json['remetenteNome'] as String? ?? '',
       receiverId: '', // Mantém o valor padrão pois não é retornado pelo backend
@@ -44,8 +44,7 @@ class Message {
           : DateTime.now(),
       isRead: false, // Mantém o valor padrão
       localId: json['localId'] as String?,
-      status:
-          'sent',
+      status: 'sent',
     );
   }
 

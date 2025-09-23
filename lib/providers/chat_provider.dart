@@ -174,9 +174,8 @@ class ChatProvider with ChangeNotifier {
 
   void sendMessage() async {
     if (!isMessageNotEmpty || _chatId == null) {
-  throw Exception("Mensagem está vazia ou chatId é nulo.");
-}
-
+      return;
+    }
 
     final String messageText = messageController.text.trim();
     final localId = const Uuid().v4();

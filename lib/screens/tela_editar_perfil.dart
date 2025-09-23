@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../models/user.dart';
 import '../utils/app_colors.dart';
 import '../components/footer.dart';
+import '../components/domus_header.dart';
 
 class UpdateUserScreen extends StatefulWidget {
   final ApiService apiService;
@@ -87,11 +88,7 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Editar Perfil'),
-        backgroundColor: AppColors.background,
-        automaticallyImplyLeading: false,
-      ),
+      appBar: const DomusHeader(),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: _user == null
