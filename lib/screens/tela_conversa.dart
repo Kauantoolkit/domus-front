@@ -1,5 +1,3 @@
-// Arquivo: lib/screens/chat_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -25,7 +23,7 @@ class ChatScreen extends StatelessWidget {
           title: Row(
             children: [
               CircleAvatar(
-                backgroundImage: NetworkImage(chatUser.otherUser.imageUrl),
+                backgroundImage: NetworkImage(chatUser.otherUser.urlFotoPerfil),
               ),
               const SizedBox(width: 20),
               Text(chatUser.otherUser.nome),
@@ -97,14 +95,15 @@ class ChatScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Exibe a imagem se o URL existir.
-                if (message.imageUrl != null && message.imageUrl!.isNotEmpty)
+                if (message.urlFotoPerfil != null &&
+                    message.urlFotoPerfil!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8.0),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       // Usa o operador '!' pois já verificamos que não é nulo.
                       child: Image.network(
-                        message.imageUrl!,
+                        message.urlFotoPerfil!,
                         width: 200,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
@@ -193,9 +192,7 @@ class ChatScreen extends StatelessWidget {
                   FloatingActionButton(
                     onPressed: provider.isMessageNotEmpty
                         ? () {
-                            print("pressionou o botão e tentou enviar mensagem");
                             provider.sendMessage();
-                            print("pós provider.sendmessage()");
                           }
                         : null,
                     backgroundColor: AppColors.accent,
