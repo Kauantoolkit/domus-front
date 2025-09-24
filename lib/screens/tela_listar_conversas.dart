@@ -9,6 +9,8 @@ import 'tela_editar_perfil.dart';
 import '../models/user.dart';
 import './contact/tela_adicionar_contato.dart';
 import '../components/footer.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -23,6 +25,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
   List<Chat> _filteredUsers = [];
   final TextEditingController _searchController = TextEditingController();
   bool _isHovered = false;
+
+  void _handleLogout() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('authToken');
+      if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+          (Route<dynamic> route) => false,
+        );
+      }
+    }
 
   @override
   void initState() {
@@ -242,6 +255,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
             Navigator.pushNamed(context, "/perfil");
           } else if (index == 1) {
           } else if (index == 2) {
+            _handleLogout();
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(builder: (_) => const LoginScreen()),
             );
@@ -249,5 +263,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
         },
       ),
     );
+    
   }
 }
+
