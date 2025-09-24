@@ -34,4 +34,7 @@ class AppColors {
   static const Color appBarBackground = Color(0xFFE0E0E0); // fundo da appbar
   static const Color sendButton = Color(0xFF4A6CF7); // botão enviar
   static const Color icongrayy = Color.fromARGB(255, 54, 53, 53); 
+  static const Color buttonDefault = Color(0xFFB0B0B0);
+  static const Color buttonHover = Color(0xFF89B658);  
+  static const Color buttonDisabled = Color(0xFF757575);
 }
