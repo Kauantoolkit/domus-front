@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
@@ -24,6 +23,9 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
   File? _selectedImage;
   bool _isLoading = false;
   User? _user;
+
+  bool _hoveringImage = false;
+  bool _pressingImage = false;
 
   @override
   void initState() {
@@ -49,25 +51,20 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
 
   Future<void> _saveUser() async {
     if (!_formKey.currentState!.validate() || _user == null) return;
-
     setState(() => _isLoading = true);
-
     try {
       String? base64Image;
       if (_selectedImage != null) {
         final bytes = await _selectedImage!.readAsBytes();
         base64Image = base64Encode(bytes);
       }
-
       final updatedUser = await widget.apiService.updateUser(
         userId: _user!.id,
         nome: _nameController.text,
         email: _emailController.text,
         fotoBase64: base64Image,
       );
-
       setState(() => _user = updatedUser);
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Perfil atualizado com sucesso!')),
       );
@@ -107,48 +104,88 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                   child: Column(
                     children: [
                       const SizedBox(height: 40),
-                      Stack(
-                        alignment: Alignment.bottomRight,
-                        children: [
-                          GestureDetector(
-                            onTap: () async {
-                              final picked = await ImagePicker().pickImage(
-                                source: ImageSource.gallery,
-                              );
-                              if (picked != null) {
-                                setState(() =>
-                                    _selectedImage = File(picked.path));
-                              }
-                            },
-                            child: CircleAvatar(
-                              radius: 50,
-                              backgroundColor: Colors.grey[300],
-                              backgroundImage: _selectedImage != null
-                                  ? FileImage(_selectedImage!)
-                                  : (_user!.urlFotoPerfil.isNotEmpty
-                                      ? NetworkImage(_user!.urlFotoPerfil)
-                                      : null) as ImageProvider<Object>?,
-                              child: _selectedImage == null &&
-                                      (_user!.urlFotoPerfil.isEmpty)
-                                  ? const Icon(Icons.person,
-                                      size: 50, color: Colors.black54)
-                                  : null,
+                      MouseRegion(
+                        onEnter: (_) => setState(() => _hoveringImage = true),
+                        onExit: (_) => setState(() {
+                          _hoveringImage = false;
+                          _pressingImage = false;
+                        }),
+                        child: GestureDetector(
+                          onTapDown: (_) => setState(() => _pressingImage = true),
+                          onTapUp: (_) => setState(() => _pressingImage = false),
+                          onTapCancel: () => setState(() => _pressingImage = false),
+                          onTap: () async {
+                            final picked = await ImagePicker().pickImage(
+                              source: ImageSource.gallery,
+                            );
+                            if (picked != null) {
+                              setState(() => _selectedImage = File(picked.path));
+                            }
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            curve: Curves.easeOut,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: (_hoveringImage || _pressingImage)
+                                  ? [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.25),
+                                        blurRadius: 8,
+                                        spreadRadius: 1,
+                                      ),
+                                    ]
+                                  : [],
                             ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.iconGray,
+                            child: Transform.scale(
+                              scale: _pressingImage ? 0.95 : (_hoveringImage ? 1.05 : 1.0),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  CircleAvatar(
+                                    radius: 50,
+                                    backgroundColor: Colors.grey[300],
+                                    backgroundImage: _selectedImage != null
+                                        ? FileImage(_selectedImage!)
+                                        : (_user!.urlFotoPerfil.isNotEmpty
+                                            ? NetworkImage(_user!.urlFotoPerfil)
+                                            : null) as ImageProvider<Object>?,
+                                    child: _selectedImage == null && _user!.urlFotoPerfil.isEmpty
+                                        ? const Icon(Icons.person,
+                                            size: 50, color: Colors.black54)
+                                        : null,
+                                  ),
+                                  if (_hoveringImage)
+                                    Container(
+                                      width: 100,
+                                      height: 100,
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withOpacity(0.4),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: const [
+                                          Icon(Icons.edit,
+                                              color: Colors.white, size: 20),
+                                          SizedBox(height: 4),
+                                          Text(
+                                            'Editar',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
                               ),
-                              child: const Icon(Icons.edit,
-                                  size: 20, color: Colors.white),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                       const SizedBox(height: 40),
                       Container(
@@ -214,9 +251,9 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                                   return AppColors.buttonDisabled;
                                 }
                                 if (states.contains(MaterialState.hovered)) {
-                                  return AppColors.buttonHover;
+                                  return Colors.grey.shade600;
                                 }
-                                return AppColors.buttonDefault;
+                                return Colors.grey.shade500;
                               },
                             ),
                             padding: MaterialStateProperty.all(
@@ -239,10 +276,10 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                                             Colors.grey[600]!),
                                   ),
                                 )
-                              : Text(
+                              : const Text(
                                   'Salvar',
                                   style: TextStyle(
-                                    color: const Color.fromARGB(255, 8, 5, 5),
+                                    color: Color.fromARGB(255, 8, 5, 5),
                                     fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                   ),
