@@ -27,11 +27,10 @@ class AppColors {
   static const Color searchBackground = Color(0xFFF7F7FC); 
   static const Color iconGray = Color(0xFF757575); 
   
-  // Azul para destaque de ícones selecionados
   static const Color highlightBlue = Color(0xFF00BCD4);
-  static const Color primaryMessage = Color(0xFF4A6CF7); // mensagem do usuário
-  static const Color secondaryMessage = Color(0xFF4CAF50); // mensagem recebida
-  static const Color appBarBackground = Color(0xFFE0E0E0); // fundo da appbar
-  static const Color sendButton = Color(0xFF4A6CF7); // botão enviar
+  static const Color primaryMessage = Color(0xFF4A6CF7);
+  static const Color secondaryMessage = Color(0xFF4CAF50);
+  static const Color appBarBackground = Color(0xFFE0E0E0);
+  static const Color sendButton = Color(0xFF4A6CF7);
   static const Color icongrayy = Color.fromARGB(255, 54, 53, 53); 
 }
