@@ -24,13 +24,12 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       automaticallyImplyLeading: false,
       leading: leading,
+      centerTitle: true,
       title: showLogo
-          ? Center(
-              child: Image.asset(
-                "assets/images/logo.png",
-                height: 30,
-                fit: BoxFit.contain,
-              ),
+          ? Image.asset(
+              "assets/images/logo.png",
+              height: 30,
+              fit: BoxFit.contain,
             )
           : title != null
               ? Text(
@@ -42,7 +41,6 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 )
               : null,
-      centerTitle: showLogo,
       actions: actions,
     );
   }
@@ -70,22 +68,35 @@ class LogoHeader extends StatelessWidget implements PreferredSizeWidget {
       preferredSize: Size.fromHeight(height),
       child: Container(
         color: AppColors.background,
-        alignment: Alignment.center,
-        child: Row(
+        child: Stack(
           children: [
-            if (leading != null) ...[
-              leading!,
-              const Spacer(),
-            ],
-            Image.asset(
-              "assets/images/logo.png",
-              height: 30,
-              fit: BoxFit.contain,
+            // Logo centralizado
+            Center(
+              child: Image.asset(
+                "assets/images/logo.png",
+                height: 30,
+                fit: BoxFit.contain,
+              ),
             ),
-            if (actions != null) ...[
-              const Spacer(),
-              ...actions!,
-            ],
+            // Leading widget (lado esquerdo)
+            if (leading != null)
+              Positioned(
+                left: 16,
+                top: 0,
+                bottom: 0,
+                child: Center(child: leading!),
+              ),
+            // Actions (lado direito)
+            if (actions != null)
+              Positioned(
+                right: 16,
+                top: 0,
+                bottom: 0,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: actions!,
+                ),
+              ),
           ],
         ),
       ),

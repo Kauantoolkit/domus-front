@@ -1,7 +1,5 @@
 // Arquivo: lib/services/api_service.dart
 
-import 'dart:ffi';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:my_new_app/models/chat.dart';
