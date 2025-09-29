@@ -5,6 +5,7 @@ import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'package:my_new_app/providers/chat_provider.dart' as chat_provider;
+import '../components/header.dart';
 
 // A tela de UI, agora um StatelessWidget que consome o ChatProvider
 class ChatScreen extends StatelessWidget {
@@ -19,15 +20,12 @@ class ChatScreen extends StatelessWidget {
         otherUserId: chatUser.otherUser.id.toString(),
       ),
       child: Scaffold(
-        appBar: AppBar(
-          title: Row(
-            children: [
-              CircleAvatar(
-                backgroundImage: NetworkImage(chatUser.otherUser.urlFotoPerfil),
-              ),
-              const SizedBox(width: 10),
-              Text(chatUser.otherUser.nome),
-            ],
+        appBar: AppHeader(
+          title: chatUser.otherUser.nome,
+          showLogo: false,
+          leading: CircleAvatar(
+            backgroundImage: NetworkImage(chatUser.otherUser.urlFotoPerfil),
+            radius: 16,
           ),
         ),
         body: Column(

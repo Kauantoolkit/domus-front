@@ -9,6 +9,7 @@ import 'tela_editar_perfil.dart';
 import '../models/user.dart';
 import './contact/tela_adicionar_contato.dart';
 import '../components/footer.dart';
+import '../components/header.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -83,14 +84,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(50),
-        child: Container(
-          color: AppColors.background,
-          alignment: Alignment.center,
-          child: Image.asset("assets/images/logo.png", height: 30),
-        ),
-      ),
+      appBar: const LogoHeader(),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
