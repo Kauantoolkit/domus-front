@@ -9,7 +9,7 @@ import 'tela_editar_perfil.dart';
 import '../models/user.dart';
 import './contact/tela_adicionar_contato.dart';
 import '../components/footer.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences/shared_preferences.dart';  
 
 
 class ChatListScreen extends StatefulWidget {
