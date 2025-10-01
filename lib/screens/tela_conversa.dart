@@ -4,7 +4,6 @@ import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'package:my_new_app/providers/chat_provider.dart' as chat_provider;
-import 'package:my_new_app/components/header.dart';
 
 class ChatScreen extends StatelessWidget {
   final Chat chatUser;
@@ -19,12 +18,35 @@ class ChatScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppHeader(
-          title: chatUser.otherUser.nome,
-          showLogo: false,
-          leading: CircleAvatar(
-            backgroundImage: NetworkImage(chatUser.otherUser.urlFotoPerfil),
-            radius: 16,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(80),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.appBarBackground,
+            ),
+            child: SafeArea(
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_ios,
+                      color: AppColors.inputLabel,
+                      size: 18,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  CircleAvatar(
+                    radius: 14,
+                    backgroundImage: NetworkImage(
+                      chatUser.otherUser.urlFotoPerfil,
+                    ),
+                  ),
+                  const Spacer(),
+                  Image.asset('assets/images/logo.png', height: 36),
+                  const Spacer(flex: 2), 
+                ],
+              ),
+            ),
           ),
         ),
         body: Column(
