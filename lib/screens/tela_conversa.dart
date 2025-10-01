@@ -4,7 +4,7 @@ import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'package:my_new_app/providers/chat_provider.dart' as chat_provider;
-import '../components/header.dart';
+import 'package:my_new_app/components/header.dart';
 
 class ChatScreen extends StatelessWidget {
   final Chat chatUser;

@@ -3,7 +3,6 @@ import '../../utils/app_colors.dart';
 import '../tela_login.dart';
 import '../../services/api_service.dart';
 import '../../components/footer.dart';
-import '../../components/header.dart';
 
 class AddContact extends StatefulWidget {
   @override
@@ -70,7 +69,22 @@ class _FormularioScreenState extends State<AddContact> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF424242),
-      appBar: const LogoHeader(),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(50),
+        child: Container(
+          color: AppColors.background,
+          child: Row(
+            children: [
+              Expanded(
+                child: Center(
+                  child: Image.asset("assets/images/logo.png", height: 30),
+                ),
+              ),
+              const SizedBox(width: 48),
+            ],
+          ),
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24.0),
         child: Form(
