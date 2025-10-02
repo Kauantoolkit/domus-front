@@ -6,7 +6,7 @@
 /// quanto mensagens que contêm uma imagem, além de um campo de status
 /// para gerenciar o estado de envio.
 class Message {
-  final int?id;
+  final int? id;
   final String? text;
   final String senderId;
   final String senderName;
@@ -15,7 +15,7 @@ class Message {
   final bool isRead;
   final String? urlFotoPerfil;
   final String? localId;
-  final String? status; // ✅ NOVO: Adicionado o campo de status da mensagem.
+  final String? status;
 
   Message({
     this.id,
@@ -27,25 +27,23 @@ class Message {
     this.isRead = false,
     this.urlFotoPerfil,
     this.localId,
-    this.status, // ✅ Adicionado ao construtor
+    this.status,
   });
 
-  /// Construtor de fábrica para criar uma instância de `Message` a partir de um `Map` (JSON).
   factory Message.fromJson(Map<String, dynamic> json) {
     return Message(
-      id: json['id'] as int?, // ✅ ATUALIZADO: Converte para int.
+      id: json['id'] as int?,
       text: json['conteudo'] as String?,
       urlFotoPerfil: json['fotoPerfil'] as String?,
       senderId: (json['remetenteId'] ?? '0').toString(),
       senderName: json['remetenteNome'] as String? ?? '',
-      receiverId: '', // Mantém o valor padrão pois não é retornado pelo backend
+      receiverId: '', 
       timestamp: json['dataEnvio'] != null
           ? DateTime.parse(json['dataEnvio'])
           : DateTime.now(),
-      isRead: false, // Mantém o valor padrão
+      isRead: false,
       localId: json['localId'] as String?,
-      status:
-          'sent',
+      status: json['status'] as String? ?? 'sent',
     );
   }
 
