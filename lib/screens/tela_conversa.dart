@@ -214,6 +214,10 @@ class ChatScreen extends StatelessWidget {
       icon = Icons.access_time;
       color = Colors.orange;
       break;
+    case 'pending':
+      icon = Icons.schedule;
+      color = Colors.amber;
+      break;
     case 'error':
       icon = Icons.error_outline;
       color = Colors.red;
@@ -251,6 +255,7 @@ class ChatScreen extends StatelessWidget {
 String _getStatusText(String status) {
   switch (status) {
     case 'sending': return 'Enviando...';
+    case 'pending': return 'Pendente';
     case 'retrying': return 'Sincronizando...';
     case 'error': return 'Erro';
     case 'sent': return 'Enviada';
@@ -261,8 +266,10 @@ String _getStatusText(String status) {
   Widget _buildInputArea() {
     return Consumer<ChatProvider>(
       builder: (context, provider, child) {
-        final bool isEnabled = provider.chatConnectionState == ChatConnectionState.connected ||
-                              provider.chatConnectionState == ChatConnectionState.syncing;
+        final bool isConnected = provider.chatConnectionState == ChatConnectionState.connected ||
+                                provider.chatConnectionState == ChatConnectionState.syncing;
+        final bool isOffline = provider.chatConnectionState == ChatConnectionState.offline ||
+                              provider.chatConnectionState == ChatConnectionState.failed;
 
         return Padding(
           padding: const EdgeInsets.symmetric(
@@ -280,9 +287,13 @@ String _getStatusText(String status) {
                   child: TextField(
                     controller: provider.messageController,
                     style: const TextStyle(fontSize: 16, color: Color.fromARGB(255, 27, 24, 24)),
-                    enabled: isEnabled,
+                    enabled: true,
                     decoration: InputDecoration(
-                      hintText: isEnabled ? 'Digite uma mensagem...' : 'Conectando...',
+                      hintText: isConnected 
+                          ? 'Digite uma mensagem...' 
+                          : isOffline 
+                              ? 'Digite uma mensagem (offline)...' 
+                              : 'Conectando...',
                       hintStyle: const TextStyle(color: AppColors.inputLabel),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(
@@ -291,7 +302,7 @@ String _getStatusText(String status) {
                       ),
                     ),
                     onSubmitted: (_) {
-                      if (provider.isMessageNotEmpty && isEnabled) {
+                      if (provider.isMessageNotEmpty) {
                         provider.sendMessage();
                       }
                     },
@@ -300,8 +311,8 @@ String _getStatusText(String status) {
               ),
               const SizedBox(width: 10),
               SendButton(
-                enabled: provider.isMessageNotEmpty && isEnabled,
-                onTap: provider.isMessageNotEmpty && isEnabled
+                enabled: provider.isMessageNotEmpty,
+                onTap: provider.isMessageNotEmpty
                     ? provider.sendMessage
                     : null,
               ),

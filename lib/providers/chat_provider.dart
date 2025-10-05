@@ -78,6 +78,7 @@ class ChatProvider with ChangeNotifier {
         await _loadCachedMessages();
         _connectToWebSocket();
         _fetchServerMessages();
+        _scheduleImmediateSync();
       } else {
         _chatId = -1;
         await _loadCachedMessages();
@@ -268,6 +269,38 @@ class ChatProvider with ChangeNotifier {
     });
   }
 
+  void _scheduleImmediateSync() {
+    Timer(const Duration(milliseconds: 500), () {
+      if (_chatConnectionState == ChatConnectionState.connected) {
+        _syncPendingMessages();
+      }
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> _getCachedMessagesToSync() async {
+    if (_chatId == null || _chatId! <= 0) return [];
+
+    try {
+      final db = await _storageService.database;
+      
+      final results = await db.query(
+        'chat_messages',
+        where: 'chat_id = ? AND sender_id = ? AND (status = ? OR status = ? OR status = ?) AND id = -1',
+        whereArgs: [_chatId!, _currentUserId!, 'pending', 'error', 'sending'],
+        orderBy: 'timestamp ASC',
+      );
+      
+      return results.map((map) => {
+        'id': map['id'] as int?,
+        'local_id': map['local_id'] as String,
+        'content': map['content'] as String,
+        'timestamp': map['timestamp'] as int,
+      }).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
   Future<void> _syncPendingMessages() async {
     if (_isSyncing || _chatId == null || _chatId! <= 0) return;
 
@@ -275,10 +308,14 @@ class ChatProvider with ChangeNotifier {
     _updateConnectionState(ChatConnectionState.syncing);
 
     try {
-      final pendingMessages = await _storageService.getPendingMessages(
-        _chatId!,
-      );
-      if (pendingMessages.isEmpty) {
+      final pendingMessages = await _storageService.getPendingMessages(_chatId!);
+      final cachedMessagesToSync = await _getCachedMessagesToSync();
+      
+      final allMessagesToSync = <Map<String, dynamic>>[];
+      allMessagesToSync.addAll(pendingMessages);
+      allMessagesToSync.addAll(cachedMessagesToSync);
+      
+      if (allMessagesToSync.isEmpty) {
         if (_stompClient?.isActive == true) {
           _updateConnectionState(ChatConnectionState.connected);
         }
@@ -286,25 +323,22 @@ class ChatProvider with ChangeNotifier {
         return;
       }
 
-      for (final pending in pendingMessages) {
-        final localId = pending['local_id'] as String;
-        _updateMessageStatus(
-          localId,
-          'retrying',
-        );
+      for (final messageData in allMessagesToSync) {
+        final localId = messageData['local_id'] as String;
+        _updateMessageStatus(localId, 'retrying');
       }
 
-      for (final pending in pendingMessages) {
+      for (final messageData in allMessagesToSync) {
         final message = Message(
-          id: -1,
+          id: messageData['id'] as int? ?? -1,
           senderId: _currentUserId!,
-          text: pending['content'] as String,
+          text: messageData['content'] as String,
           senderName: _currentUserName ?? 'Eu',
           receiverId: _otherUserId,
           timestamp: DateTime.fromMillisecondsSinceEpoch(
-            pending['timestamp'] as int,
+            messageData['timestamp'] as int,
           ),
-          localId: pending['local_id'] as String,
+          localId: messageData['local_id'] as String,
           status: 'retrying',
         );
 
@@ -471,6 +505,14 @@ class ChatProvider with ChangeNotifier {
     _reconnectAttempts = 0;
     _cancelReconnectTimer();
     _initChat();
+  }
+
+  Future<void> forceSyncMessages() async {
+    if (_chatConnectionState == ChatConnectionState.connected) {
+      await _syncPendingMessages();
+    } else {
+      throw Exception('Não é possível sincronizar: chat não conectado');
+    }
   }
 
   @override
