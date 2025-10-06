@@ -179,6 +179,35 @@ class ChatStorageService {
     }
   }
 
+  Future<List<Message>> getChatMessagesByUserId(String userId) async {
+    try {
+      final db = await database;
+      
+      final results = await db.query(
+        'chat_messages',
+        where: 'sender_id = ? OR receiver_id = ?',
+        whereArgs: [userId, userId],
+        orderBy: 'timestamp DESC',
+        limit: 100,
+      );
+      
+      return results.map((map) => Message(
+        id: map['id'] as int?,
+        localId: map['local_id'] as String?,
+        text: map['content'] as String?,
+        senderId: map['sender_id'] as String,
+        senderName: map['sender_name'] as String,
+        receiverId: map['receiver_id'] as String,
+        timestamp: DateTime.fromMillisecondsSinceEpoch(map['timestamp'] as int),
+        status: map['status'] as String?,
+        isRead: (map['is_read'] as int) == 1,
+        urlFotoPerfil: map['url_foto_perfil'] as String?,
+      )).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
   Future<void> updateMessageStatus(String localId, String status) async {
     try {
       final db = await database;

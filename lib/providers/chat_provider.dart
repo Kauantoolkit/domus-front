@@ -80,12 +80,12 @@ class ChatProvider with ChangeNotifier {
         _fetchServerMessages();
       } else {
         _chatId = -1;
-        await _loadCachedMessages();
+        await _loadCachedMessagesByUserId();
         _updateConnectionState(ChatConnectionState.offline);
       }
     } catch (e) {
       _chatId = -1;
-      await _loadCachedMessages();
+      await _loadCachedMessagesByUserId();
       _updateConnectionState(ChatConnectionState.offline);
       throw Exception('Erro ao inicializar chat: $e');
     }
@@ -102,6 +102,18 @@ class ChatProvider with ChangeNotifier {
       notifyListeners();
     } catch (e) {
       throw Exception('Erro ao carregar mensagens do cache: $e');
+    }
+  }
+
+  Future<void> _loadCachedMessagesByUserId() async {
+    try {
+      final cachedMessages = await _storageService.getChatMessagesByUserId(_otherUserId);
+      _messages.clear();
+      _messages.addAll(cachedMessages);
+      _sortMessages();
+      notifyListeners();
+    } catch (e) {
+      throw Exception('Erro ao carregar mensagens do cache por usuário: $e');
     }
   }
 
