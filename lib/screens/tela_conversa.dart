@@ -258,11 +258,26 @@ String _getStatusText(String status) {
   }
 }
 
-  Widget _buildInputArea() {
-    return Consumer<ChatProvider>(
-      builder: (context, provider, child) {
-        final bool isEnabled = provider.chatConnectionState == ChatConnectionState.connected ||
-                              provider.chatConnectionState == ChatConnectionState.syncing;
+  String _getInputHintText(ChatConnectionState state) {
+  switch (state) {
+    case ChatConnectionState.connected:
+    case ChatConnectionState.syncing:
+      return 'Digite uma mensagem...';
+    case ChatConnectionState.offline:
+    case ChatConnectionState.failed:
+      return 'Você está offline. As mensagens serão enviadas depois.';
+    case ChatConnectionState.connecting:
+      return 'Conectando ao servidor...';
+    default:
+      return 'Carregando...';
+  }
+}
+
+Widget _buildInputArea() {
+  return Consumer<ChatProvider>(
+    builder: (context, provider, child) {
+        final state = provider.chatConnectionState;
+        const bool isEnabled = true; 
 
         return Padding(
           padding: const EdgeInsets.symmetric(
@@ -282,7 +297,7 @@ String _getStatusText(String status) {
                     style: const TextStyle(fontSize: 16, color: Color.fromARGB(255, 27, 24, 24)),
                     enabled: isEnabled,
                     decoration: InputDecoration(
-                      hintText: isEnabled ? 'Digite uma mensagem...' : 'Conectando...',
+                      hintText: _getInputHintText(state),
                       hintStyle: const TextStyle(color: AppColors.inputLabel),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(
@@ -300,8 +315,8 @@ String _getStatusText(String status) {
               ),
               const SizedBox(width: 10),
               SendButton(
-                enabled: provider.isMessageNotEmpty && isEnabled,
-                onTap: provider.isMessageNotEmpty && isEnabled
+                enabled: provider.isMessageNotEmpty,
+                onTap: provider.isMessageNotEmpty
                     ? provider.sendMessage
                     : null,
               ),
@@ -312,6 +327,7 @@ String _getStatusText(String status) {
     );
   }
 }
+
 
 class SendButton extends StatefulWidget {
   final bool enabled;
