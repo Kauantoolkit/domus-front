@@ -80,40 +80,36 @@ class ChatProvider with ChangeNotifier {
         _fetchServerMessages();
       } else {
         _chatId = -1;
-        await _loadCachedMessagesByUserId();
+        await _loadCachedMessages();
         _updateConnectionState(ChatConnectionState.offline);
       }
     } catch (e) {
       _chatId = -1;
-      await _loadCachedMessagesByUserId();
+      await _loadCachedMessages();
       _updateConnectionState(ChatConnectionState.offline);
       throw Exception('Erro ao inicializar chat: $e');
     }
   }
 
   Future<void> _loadCachedMessages() async {
-    if (_chatId == null) return;
-
     try {
-      final cachedMessages = await _storageService.getChatMessages(_chatId!);
+      List<Message> cachedMessages;
+      
+      if (_chatId != null && _chatId! > 0) {
+        print('🟢 CACHE: Carregando mensagens por chatId: $_chatId');
+        cachedMessages = await _storageService.getChatMessages(_chatId!);
+      } else {
+        print('🟡 CACHE: Carregando mensagens por userId: $_otherUserId (OFFLINE)');
+        cachedMessages = await _storageService.getChatMessagesByUserId(_otherUserId);
+      }
+      
+      print('📱 CACHE: ${cachedMessages.length} mensagens carregadas do cache');
       _messages.clear();
       _messages.addAll(cachedMessages);
       _sortMessages();
       notifyListeners();
     } catch (e) {
       throw Exception('Erro ao carregar mensagens do cache: $e');
-    }
-  }
-
-  Future<void> _loadCachedMessagesByUserId() async {
-    try {
-      final cachedMessages = await _storageService.getChatMessagesByUserId(_otherUserId);
-      _messages.clear();
-      _messages.addAll(cachedMessages);
-      _sortMessages();
-      notifyListeners();
-    } catch (e) {
-      throw Exception('Erro ao carregar mensagens do cache por usuário: $e');
     }
   }
 
