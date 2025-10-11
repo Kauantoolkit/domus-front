@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:my_new_app/services/api_service.dart';
 import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
-import 'package:my_new_app/providers/chat_provider.dart' as chat_provider;
+import 'package:my_new_app/models/message.dart';
+import 'package:my_new_app/providers/chat_provider.dart';
+
 
 class ChatScreen extends StatelessWidget {
   final Chat chatUser;
@@ -12,7 +14,7 @@ class ChatScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => chat_provider.ChatProvider(
+      create: (_) => ChatProvider(
         apiService: Provider.of<ApiService>(context, listen: false),
         otherUserId: chatUser.otherUser.id.toString(),
       ),
@@ -52,11 +54,11 @@ class ChatScreen extends StatelessWidget {
         ),
         body: Column(
           children: [
+            _buildConnectionStatus(),
             Expanded(
-              child: Consumer<chat_provider.ChatProvider>(
+              child: Consumer<ChatProvider>(
                 builder: (context, provider, child) {
-                  if (provider.isLoadingOldMessages &&
-                      provider.messages.isEmpty) {
+                  if (provider.isLoadingOldMessages && provider.messages.isEmpty) {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (provider.messages.isEmpty) {
@@ -78,10 +80,64 @@ class ChatScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMessageList(
-    BuildContext context,
-    chat_provider.ChatProvider provider,
-  ) {
+  Widget _buildConnectionStatus() {
+    return Consumer<ChatProvider>(
+      builder: (context, provider, child) {
+        final state = provider.chatConnectionState;
+        
+        if (state == ChatConnectionState.syncing) {
+          return Container(
+            color: Colors.blue[50],
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Sincronizando mensagens...',
+                  style: TextStyle(color: Colors.blue[700], fontSize: 12),
+                ),
+              ],
+            ),
+          );
+        }
+        
+        if (state == ChatConnectionState.connecting) {
+          return LinearProgressIndicator(
+            backgroundColor: Colors.grey[300],
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
+          );
+        }
+        
+        if (state == ChatConnectionState.failed) {
+          return Container(
+            color: Colors.red[50],
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.wifi_off, size: 16, color: Colors.red[700]),
+                const SizedBox(width: 8),
+                Text(
+                  'Erro de conexão',
+                  style: TextStyle(color: Colors.red[700], fontSize: 12),
+                ),
+              ],
+            ),
+          );
+        }
+        
+        return const SizedBox.shrink();
+      },
+    );
+  }
+
+  Widget _buildMessageList(BuildContext context, ChatProvider provider) {
     return ListView.builder(
       reverse: true,
       controller: provider.scrollController,
@@ -128,12 +184,18 @@ class ChatScreen extends StatelessWidget {
                         : const Radius.circular(20),
                   ),
                 ),
-                child: Text(
-                  message.text ?? '',
-                  style: const TextStyle(
-                    color: AppColors.onBackground,
-                    fontSize: 16,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      message.text ?? '',
+                      style: const TextStyle(
+                        color: AppColors.onBackground,
+                        fontSize: 16,
+                      ),
+                    ),
+                    if (isMe) _buildMessageStatus(message),
+                  ],
                 ),
               ),
             ),
@@ -143,80 +205,130 @@ class ChatScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInputArea() {
-    return Consumer<chat_provider.ChatProvider>(
-      builder: (context, provider, child) {
-        switch (provider.chatConnectionState) {
-          case chat_provider.ChatConnectionState.connecting:
-            return const LinearProgressIndicator();
-          case chat_provider.ChatConnectionState.failed:
-            return Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Erro de conexão. Tente novamente.',
-                    style: TextStyle(color: Colors.red),
+  Widget _buildMessageStatus(Message message) {
+  final status = message.status ?? 'sent';
+  IconData icon;
+  Color color;
+
+  switch (status) {
+    case 'sending':
+      icon = Icons.access_time;
+      color = Colors.orange;
+      break;
+    case 'error':
+      icon = Icons.error_outline;
+      color = Colors.red;
+      break;
+    case 'sent':
+      icon = Icons.check;
+      color = const Color.fromARGB(255, 165, 233, 167);
+      break;
+    case 'retrying':
+      icon = Icons.sync;
+      color = Colors.blue;
+      break;
+    default:
+      icon = Icons.check;
+      color = Colors.grey;
+  }
+  
+  return Padding(
+    padding: const EdgeInsets.only(top: 4.0),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Text(
+          _getStatusText(status),
+          style: TextStyle(fontSize: 10, color: color),
+        ),
+        const SizedBox(width: 4),
+        Icon(icon, size: 12, color: color),
+      ],
+    ),
+  );
+}
+
+String _getStatusText(String status) {
+  switch (status) {
+    case 'sending': return 'Enviando...';
+    case 'retrying': return 'Sincronizando...';
+    case 'error': return 'Erro';
+    case 'sent': return 'Enviada';
+    default: return 'Enviada';
+  }
+}
+
+  String _getInputHintText(ChatConnectionState state) {
+  switch (state) {
+    case ChatConnectionState.connected:
+    case ChatConnectionState.syncing:
+      return 'Digite uma mensagem...';
+    case ChatConnectionState.offline:
+    case ChatConnectionState.failed:
+      return 'Você está offline. As mensagens serão enviadas depois.';
+    case ChatConnectionState.connecting:
+      return 'Conectando ao servidor...';
+    default:
+      return 'Carregando...';
+  }
+}
+
+Widget _buildInputArea() {
+  return Consumer<ChatProvider>(
+    builder: (context, provider, child) {
+        final state = provider.chatConnectionState;
+        const bool isEnabled = true; 
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12.0,
+            vertical: 8.0,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.inputFieldBackground,
+                    borderRadius: BorderRadius.circular(25),
                   ),
-                  ElevatedButton(
-                    onPressed: provider.reconnect,
-                    child: const Text('Recarregar'),
-                  ),
-                ],
-              ),
-            );
-          case chat_provider.ChatConnectionState.connected:
-            return Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12.0,
-                vertical: 8.0,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.inputFieldBackground,
-                        borderRadius: BorderRadius.circular(25),
-                      ),
-                      child: TextField(
-                        controller: provider.messageController,
-                        style: const TextStyle(fontSize: 16),
-                        decoration: const InputDecoration(
-                          hintText: 'Digite uma mensagem...',
-                          hintStyle: TextStyle(color: AppColors.inputLabel),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 14,
-                          ),
-                        ),
-                        onSubmitted: (_) {
-                          if (provider.isMessageNotEmpty) {
-                            provider.sendMessage();
-                          }
-                        },
+                  child: TextField(
+                    controller: provider.messageController,
+                    style: const TextStyle(fontSize: 16, color: Color.fromARGB(255, 27, 24, 24)),
+                    enabled: isEnabled,
+                    decoration: InputDecoration(
+                      hintText: _getInputHintText(state),
+                      hintStyle: const TextStyle(color: AppColors.inputLabel),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 14,
                       ),
                     ),
+                    onSubmitted: (_) {
+                      if (provider.isMessageNotEmpty && isEnabled) {
+                        provider.sendMessage();
+                      }
+                    },
                   ),
-                  const SizedBox(width: 10),
-                  SendButton(
-                    enabled: provider.isMessageNotEmpty,
-                    onTap: provider.isMessageNotEmpty
-                        ? provider.sendMessage
-                        : null,
-                  ),
-                ],
+                ),
               ),
-            );
-          case chat_provider.ChatConnectionState.idle:
-            return const SizedBox.shrink();
-        }
+              const SizedBox(width: 10),
+              SendButton(
+                enabled: provider.isMessageNotEmpty,
+                onTap: provider.isMessageNotEmpty
+                    ? provider.sendMessage
+                    : null,
+              ),
+            ],
+          ),
+        );
       },
     );
   }
 }
+
 
 class SendButton extends StatefulWidget {
   final bool enabled;
