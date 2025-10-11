@@ -62,32 +62,29 @@ class ChatProvider with ChangeNotifier {
   bool get isMessageNotEmpty => messageController.text.trim().isNotEmpty;
 
   Future<void> _initChat() async {
-    if (_currentUserId == null) {
-      _updateConnectionState(ChatConnectionState.failed);
-      return;
-    }
-
     _updateConnectionState(ChatConnectionState.connecting);
 
     try {
+      if (_currentUserId == null) {
+        throw Exception('Usuário não logado.');
+      }
+      
       _chatId = await _apiService.getOrCreateChatWithUser(
         otherUserId: _otherUserId,
       );
 
-      if (_chatId != null) {
-        await _loadCachedMessages();
-        _connectToWebSocket();
-        _fetchServerMessages();
-      } else {
-        _chatId = -1;
-        await _loadCachedMessages();
-        _updateConnectionState(ChatConnectionState.offline);
+      if (_chatId == null) {
+        throw Exception('API não retornou um chat ID válido.');
       }
+      await _loadCachedMessages();
+
+      _connectToWebSocket();
+      _fetchServerMessages();
+
     } catch (e) {
       _chatId = -1;
-      await _loadCachedMessages();
+      await _loadCachedMessages(); 
       _updateConnectionState(ChatConnectionState.offline);
-      throw Exception('Erro ao inicializar chat: $e');
     }
   }
 
