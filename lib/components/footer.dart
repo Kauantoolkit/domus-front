@@ -7,18 +7,26 @@ import '../services/api_service.dart';
 import '../utils/app_colors.dart';
 import 'package:provider/provider.dart';
 
+
 class Footer extends StatelessWidget {
   final int currentIndex;
-  final Function(int)? onTap;
+  const Footer({
+    super.key,
+    this.currentIndex = -1,
+  });
 
-  const Footer({super.key, this.currentIndex = -1, this.onTap});
-
-  Future<void> _logout(BuildContext context) async {
+    Future<void> _logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+
+  
+    if (context.mounted) {
+  
+     Navigator.of(context).pushAndRemoveUntil(
+       MaterialPageRoute(builder: (_) => const LoginScreen()),
+       (Route<dynamic> route) => false, 
+     );
+    }
   }
 
   void _openEditProfile(BuildContext context) {
