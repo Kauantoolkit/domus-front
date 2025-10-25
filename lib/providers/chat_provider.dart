@@ -2,17 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
 import 'package:stomp_dart_client/stomp_frame.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'package:uuid/uuid.dart';
 
 import 'package:my_new_app/services/api_service.dart';
+import 'package:my_new_app/services/chat_storage_service.dart';
 import 'package:my_new_app/models/message.dart';
 
-
-enum ChatConnectionState { connecting, connected, failed, idle }
+enum ChatConnectionState {
+  connecting,
+  connected,
+  failed,
+  idle,
+  offline,
+  syncing,
+}
 
 class ChatProvider with ChangeNotifier {
   final ApiService _apiService;
+  final ChatStorageService _storageService = ChatStorageService();
   final String _otherUserId;
   final String? _currentUserId;
   final String? _currentUserName;
@@ -25,7 +34,13 @@ class ChatProvider with ChangeNotifier {
 
   ChatConnectionState _chatConnectionState = ChatConnectionState.idle;
   bool _isLoadingOldMessages = false;
+  bool _isSyncing = false;
   final List<Message> _messages = [];
+
+  Timer? _reconnectTimer;
+  Timer? _syncTimer;
+  int _reconnectAttempts = 0;
+  static const int _maxReconnectAttempts = 10;
 
   ChatProvider({required ApiService apiService, required String otherUserId})
     : _apiService = apiService,
@@ -36,147 +51,114 @@ class ChatProvider with ChangeNotifier {
     messageController.addListener(() {
       notifyListeners();
     });
+    _startSyncTimer();
   }
 
   ChatConnectionState get chatConnectionState => _chatConnectionState;
   bool get isLoadingOldMessages => _isLoadingOldMessages;
+  bool get isSyncing => _isSyncing;
   List<Message> get messages => _messages;
   String? get currentUserId => _currentUserId;
   bool get isMessageNotEmpty => messageController.text.trim().isNotEmpty;
 
-  void reconnect() {
-    _initChat();
-  }
-
-  void _initChat() async {
-    if (_currentUserId == null) {
-      _chatConnectionState = ChatConnectionState.failed;
-      notifyListeners();
-      return;
-    }
-
-    _chatConnectionState = ChatConnectionState.connecting;
-    notifyListeners();
+  Future<void> _initChat() async {
+    _updateConnectionState(ChatConnectionState.connecting);
 
     try {
+      if (_currentUserId == null) {
+        throw Exception('Usuário não logado.');
+      }
+      
       _chatId = await _apiService.getOrCreateChatWithUser(
         otherUserId: _otherUserId,
       );
 
-      if (_chatId != null) {
-        _connectToWebSocket();
-        _fetchOldMessages();
-      } else {
-        _chatConnectionState = ChatConnectionState.failed;
-        notifyListeners();
+      if (_chatId == null) {
+        throw Exception('API não retornou um chat ID válido.');
       }
+      await _loadCachedMessages();
+
+      _connectToWebSocket();
+      _fetchServerMessages();
+
     } catch (e) {
-      print('Erro ao buscar/criar o chat: $e');
-      _chatConnectionState = ChatConnectionState.failed;
+      _chatId = -1;
+      await _loadCachedMessages(); 
+      _updateConnectionState(ChatConnectionState.offline);
+    }
+  }
+
+  Future<void> _loadCachedMessages() async {
+    if (_chatId == null) return;
+
+    try {
+      final cachedMessages = await _storageService.getChatMessages(_chatId!);
+      _messages.clear();
+      _messages.addAll(cachedMessages);
+      _sortMessages();
       notifyListeners();
+    } catch (e) {
+      throw Exception('Erro ao carregar mensagens do cache: $e');
     }
   }
 
   void _connectToWebSocket() {
-    if (_stompClient?.isActive == true || _chatId == null) {
+    if (_stompClient?.isActive == true || _chatId == null || _chatId! <= 0) {
+      return;
+    }
+
+    if (_reconnectAttempts >= _maxReconnectAttempts) {
+      _updateConnectionState(ChatConnectionState.offline);
       return;
     }
 
     final authToken = _apiService.getAuthToken();
-    _stompClient = StompClient(
-      config: StompConfig(
-        url: _apiService.getWebSocketUrl(),
-        onConnect: (frame) => _onConnect(frame),
-        onWebSocketError: (error) {
-          print('Erro no WebSocket: $error');
-          _chatConnectionState = ChatConnectionState.failed;
-          notifyListeners();
-        },
-        onWebSocketDone: () {
-          _chatConnectionState = ChatConnectionState.failed;
-          notifyListeners();
-          print('WebSocket desconectado.');
-        },
-        webSocketConnectHeaders: {'Authorization': 'Bearer $authToken'},
-        onStompError: (frame) => print('Erro STOMP: ${frame.body}'),
-      ),
-    );
-    _stompClient?.activate();
+
+    try {
+      _stompClient = StompClient(
+        config: StompConfig(
+          url: _apiService.getWebSocketUrl(),
+          onConnect: (frame) => _onConnect(frame),
+          onWebSocketError: (error) {
+            _handleConnectionError();
+            throw Exception('Erro no WebSocket: $error');
+          },
+          onWebSocketDone: () {
+            _handleConnectionError();
+          },
+          webSocketConnectHeaders: {'Authorization': 'Bearer $authToken'},
+          onStompError: (frame) => throw Exception('Erro STOMP: ${frame.body}'),
+          reconnectDelay: const Duration(seconds: 3),
+        ),
+      );
+
+      _stompClient?.activate();
+      _reconnectAttempts++;
+    } catch (e) {
+      _handleConnectionError();
+      throw Exception('Erro ao conectar WebSocket: $e');
+    }
   }
 
   void _onConnect(StompFrame frame) {
-    _chatConnectionState = ChatConnectionState.connected;
-    notifyListeners();
-    print("Conectado com sucesso");
+    _reconnectAttempts = 0;
+    _updateConnectionState(ChatConnectionState.connected);
+    _cancelReconnectTimer();
 
     _stompClient?.subscribe(
       destination: '/topic/chat/$_chatId',
       callback: (StompFrame frame) {
         if (frame.body != null) {
-          try {
-            print('DEBUG (RECEBIDO): Corpo da mensagem: ${frame.body}');
-            final Map<String?, dynamic> json = jsonDecode(frame.body!);
-
-            final receivedMessage = Message(
-              id: json['id'] as int?,
-              senderId: json['remetenteId'].toString(),
-              text: json['conteudo'] as String?,
-              urlFotoPerfil: json['urlFotoPerfil'] as String?,
-              senderName: json['remetenteNome'] as String? ?? 'Desconhecido',
-              receiverId: _otherUserId,
-              timestamp: DateTime.parse(json['dataEnvio']),
-              localId: json['localId'] as String?,
-              status: 'sent',
-            );
-
-            final localIndex = _messages.indexWhere(
-              (msg) =>
-                  msg.localId != null && msg.localId == receivedMessage.localId,
-            );
-
-            if (localIndex != -1) {
-              _messages[localIndex] = receivedMessage;
-            } else {
-              _messages.insert(0, receivedMessage);
-            }
-
-            notifyListeners();
-            _scrollToBottom();
-          } catch (e) {
-            print('Erro ao decodificar a mensagem JSON: $e');
-          }
+          _handleIncomingMessage(frame.body!);
         }
       },
     );
+
+    _syncPendingMessages();
   }
 
-  void _fetchOldMessages() async {
-    if (_chatId == null || _isLoadingOldMessages) {
-      return;
-    }
-
-    _isLoadingOldMessages = true;
-    notifyListeners();
-
-    try {
-      final List<Message> oldMessages = await _apiService.fetchChatMessages(
-        _chatId!,
-      );
-      _messages.insertAll(0, oldMessages);
-    } catch (e) {
-      print('Erro ao carregar mensagens antigas: $e');
-    } finally {
-      _isLoadingOldMessages = false;
-      notifyListeners();
-      _scrollToBottom();
-    }
-  }
-
-  void sendMessage() async {
-    if (!isMessageNotEmpty || _chatId == null) {
-  throw Exception("Mensagem está vazia ou chatId é nulo.");
-}
-
+  Future<void> sendMessage() async {
+    if (!isMessageNotEmpty) return;
 
     final String messageText = messageController.text.trim();
     final localId = const Uuid().v4();
@@ -191,85 +173,309 @@ class ChatProvider with ChangeNotifier {
       localId: localId,
       status: 'sending',
     );
-    _messages.insert(0, temporaryMessage);
+
+    _addMessageToUI(temporaryMessage);
     messageController.clear();
+
+    await _saveMessageToCache(temporaryMessage);
+
+    if (_chatConnectionState == ChatConnectionState.connected) {
+      await _sendMessageToServer(temporaryMessage);
+    } else {
+      await _saveAsPendingMessage(temporaryMessage);
+      _updateConnectionState(ChatConnectionState.offline);
+    }
+  }
+
+  void _addMessageToUI(Message message) {
+    _messages.insert(0, message);
+    _sortMessages();
     notifyListeners();
     _scrollToBottom();
+  }
+
+  Future<void> _saveMessageToCache(Message message) async {
+    if (_chatId == null) return;
 
     try {
-      // Primeiro, tenta enviar via STOMP (recomendado: servidor com @MessageMapping)
+      await _storageService.saveMessage(message, _chatId!);
+    } catch (e) {
+      throw Exception('Erro ao salvar mensagem no cache: $e');
+    }
+  }
+
+  Future<void> _sendMessageToServer(Message message) async {
+    try {
+      _updateMessageStatus(message.localId!, 'sending');
+
       if (_stompClient?.isActive == true) {
         final payload = jsonEncode({
-          'conteudo': messageText,
-          'localId': localId,
+          'conteudo': message.text,
+          'localId': message.localId,
         });
 
-        try {
-          _stompClient?.send(
-            destination: '/app/chat/$_chatId', // confirme com seu servidor
-            body: payload,
-          );
-          print('DEBUG: mensagem enviada via STOMP (localId=$localId)');
-          // Ao enviar por STOMP, o servidor deve persistir e fazer convertAndSend
-          // para /topic/chat/{chatId} — quando isso ocorrer, o subscribe receberá
-          // o DTO com o mesmo localId e a mensagem temporária será substituída.
-          return;
-        } catch (e) {
-          print('DEBUG: falha ao enviar via STOMP: $e — farei fallback HTTP');
-          // prossegue para fallback HTTP
-        }
+        _stompClient?.send(destination: '/app/chat/$_chatId', body: payload);
+        return;
       }
 
-      // Fallback: enviar via HTTP. Se o backend também publicar via STOMP,
-      // a subscription receberá o broadcast.
-      final Message? resp = await _apiService.sendMessage(
+      final Message? response = await _apiService.sendMessage(
         chatId: _chatId!,
-        messageContent: messageText,
-        localId: localId,
+        messageContent: message.text!,
+        localId: message.localId!,
       );
 
-      print('DEBUG sendMessage: HTTP response (Message?): $resp');
+      if (response != null && response.id != null) {
+        final updatedMessage = message.copyWith(
+          id: response.id,
+          status: 'sent',
+        );
 
-      // Atualiza temporário com status 'sent' usando o Message retornado pelo ApiService
-      final index = _messages.indexWhere((m) => m.localId == localId);
-      if (index != -1) {
-        if (resp != null && resp.id != null) {
-          _messages[index] = _messages[index].copyWith(
-            id: resp.id,
-            status: 'sent',
-          );
-        } else {
-          _messages[index] = _messages[index].copyWith(status: 'sent');
+        _updateMessageInUI(updatedMessage);
+        await _saveMessageToCache(updatedMessage);
+
+        await _storageService.removePendingMessage(message.localId!);
+      }
+    } catch (e) {
+      await _saveAsPendingMessage(message);
+      _updateMessageStatus(message.localId!, 'error');
+    }
+  }
+
+  Future<void> _saveAsPendingMessage(Message message) async {
+    if (_chatId == null) return;
+
+    try {
+      await _storageService.savePendingMessage(
+        localId: message.localId!,
+        chatId: _chatId!,
+        content: message.text!,
+        timestamp: message.timestamp,
+      );
+      _updateMessageStatus(message.localId!, 'pending');
+    } catch (e) {
+      throw Exception('Erro ao salvar mensagem pendente: $e');
+    }
+  }
+
+  void _startSyncTimer() {
+    _syncTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
+      if (_chatConnectionState == ChatConnectionState.connected) {
+        _syncPendingMessages();
+      }
+    });
+  }
+
+  Future<void> _syncPendingMessages() async {
+    if (_isSyncing || _chatId == null || _chatId! <= 0) return;
+
+    _isSyncing = true;
+    _updateConnectionState(ChatConnectionState.syncing);
+
+    try {
+      final pendingMessages = await _storageService.getPendingMessages(
+        _chatId!,
+      );
+      if (pendingMessages.isEmpty) {
+        if (_stompClient?.isActive == true) {
+          _updateConnectionState(ChatConnectionState.connected);
         }
-        notifyListeners();
+        _isSyncing = false;
+        return;
       }
 
-      
+      for (final pending in pendingMessages) {
+        final localId = pending['local_id'] as String;
+        _updateMessageStatus(
+          localId,
+          'retrying',
+        );
+      }
+
+      for (final pending in pendingMessages) {
+        final message = Message(
+          id: -1,
+          senderId: _currentUserId!,
+          text: pending['content'] as String,
+          senderName: _currentUserName ?? 'Eu',
+          receiverId: _otherUserId,
+          timestamp: DateTime.fromMillisecondsSinceEpoch(
+            pending['timestamp'] as int,
+          ),
+          localId: pending['local_id'] as String,
+          status: 'retrying',
+        );
+
+        await _sendMessageToServer(message);
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
     } catch (e) {
-
-        final index = _messages.indexWhere((msg) => msg.localId == localId);
-              if (index != -1) {
-                _messages[index] = _messages[index].copyWith(status: 'error');
-                notifyListeners();
-              }
-
-      throw Exception("Erro ao enviar a mensagem via HTTP POST: $e");
-
-      
+      throw Exception('Erro na sincronização: $e');
+    } finally {
+      _isSyncing = false;
+      if (_chatConnectionState == ChatConnectionState.syncing) {
+        _updateConnectionState(ChatConnectionState.connected);
+      }
     }
+  }
+
+  void _handleIncomingMessage(String body) {
+    try {
+      final Map<String, dynamic> json = jsonDecode(body);
+
+      final receivedMessage = Message(
+        id: json['id'] as int?,
+        senderId: json['remetenteId'].toString(),
+        text: json['conteudo'] as String?,
+        urlFotoPerfil: json['urlFotoPerfil'] as String?,
+        senderName: json['remetenteNome'] as String? ?? 'Desconhecido',
+        receiverId: _otherUserId,
+        timestamp: DateTime.parse(json['dataEnvio']),
+        localId: json['localId'] as String?,
+        status: 'sent',
+      );
+
+      _addOrUpdateMessage(receivedMessage);
+
+      _saveMessageToCache(receivedMessage);
+      if (receivedMessage.localId != null) {
+        _storageService.removePendingMessage(receivedMessage.localId!);
+      }
+    } catch (e) {
+      throw Exception('Erro ao processar mensagem recebida: $e');
+    }
+  }
+
+  void _addOrUpdateMessage(Message newMessage) {
+    final existingIndex = _messages.indexWhere((msg) {
+      if (newMessage.localId != null && msg.localId == newMessage.localId) {
+        return true;
+      }
+      if (newMessage.id != null &&
+          msg.id != null &&
+          msg.id != -1 &&
+          msg.id == newMessage.id) {
+        return true;
+      }
+      return false;
+    });
+
+    if (existingIndex != -1) {
+      _messages[existingIndex] = newMessage;
+    } else {
+      _messages.insert(0, newMessage);
+      _sortMessages();
+    }
+    notifyListeners();
+    _scrollToBottom();
+  }
+
+  void _updateConnectionState(ChatConnectionState newState) {
+    if (_chatConnectionState != newState) {
+      _chatConnectionState = newState;
+      notifyListeners();
+    }
+  }
+
+  void _updateMessageStatus(String localId, String status) {
+    final index = _messages.indexWhere((msg) => msg.localId == localId);
+    if (index != -1) {
+      _messages[index] = _messages[index].copyWith(status: status);
+      notifyListeners();
+
+      if (_chatId != null) {
+        _storageService.updateMessageStatus(localId, status).catchError((e) {
+          throw Exception('Erro ao atualizar status no cache: $e');
+        });
+      }
+    }
+  }
+
+  void _updateMessageInUI(Message message) {
+    final index = _messages.indexWhere((msg) => msg.localId == message.localId);
+    if (index != -1) {
+      _messages[index] = message;
+      notifyListeners();
+    }
+  }
+
+  void _handleConnectionError() {
+    _updateConnectionState(ChatConnectionState.failed);
+    _scheduleReconnection();
+  }
+
+  void _scheduleReconnection() {
+    _cancelReconnectTimer();
+
+    if (_reconnectAttempts < _maxReconnectAttempts) {
+      _reconnectTimer = Timer(const Duration(seconds: 5), () {
+        if (_chatConnectionState != ChatConnectionState.connected) {
+          _connectToWebSocket();
+        }
+      });
+    } else {
+      _updateConnectionState(ChatConnectionState.offline);
+    }
+  }
+
+  void _cancelReconnectTimer() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+  }
+
+  Future<void> _fetchServerMessages() async {
+    if (_chatId == null || _chatId! <= 0 || _isLoadingOldMessages) return;
+
+    _isLoadingOldMessages = true;
+    notifyListeners();
+
+    try {
+      final serverMessages = await _apiService.fetchChatMessages(_chatId!);
+
+      for (final serverMessage in serverMessages) {
+        if (!_messages.any((msg) => msg.id == serverMessage.id)) {
+          _messages.add(serverMessage);
+          await _saveMessageToCache(serverMessage);
+        }
+      }
+
+      _sortMessages();
+      notifyListeners();
+    } catch (e) {
+      throw Exception('Erro ao carregar mensagens do servidor: $e');
+    } finally {
+      _isLoadingOldMessages = false;
+      notifyListeners();
+    }
+  }
+
+  void _sortMessages() {
+    _messages.sort((a, b) => b.timestamp.compareTo(a.timestamp));
   }
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (scrollController.hasClients) {
-        scrollController.jumpTo(scrollController.position.minScrollExtent);
+        scrollController.animateTo(
+          scrollController.position.minScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
 
+  void reconnect() {
+    _reconnectAttempts = 0;
+    _cancelReconnectTimer();
+    _initChat();
+  }
+
   @override
   void dispose() {
+    _cancelReconnectTimer();
+    _syncTimer?.cancel();
     _stompClient?.deactivate();
+    _storageService.close();
     messageController.dispose();
     scrollController.dispose();
     super.dispose();
