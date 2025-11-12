@@ -14,19 +14,28 @@ class AppColors {
   static const Color onAccent = Color(0xFF000000);
 
   // Fundo dos campos de texto
-  static const Color inputFieldBackground = Color(0xFFF7F7FC); // Fundo do search
+  static const Color inputFieldBackground = Color(
+    0xFFF7F7FC,
+  ); // Fundo do search
 
   // Cor do texto dentro dos campos de texto
   static const Color inputLabel = Color(0xFF424242);
 
   // Ícones principais (user, add, menu)
-  static const Color icon = Color(0xFF000000); 
+  static const Color icon = Color(0xFF000000);
 
   static const Color footerBackground = Color(0xFFEFEFEF);
 
-  static const Color searchBackground = Color(0xFFF7F7FC); 
-  
-// Azul para destaque de ícones selecionados
-  static const Color highlightBlue = Color(0xFF00BCD4); 
+  static const Color searchBackground = Color(0xFFF7F7FC);
+  static const Color iconGray = Color(0xFF757575);
 
+  static const Color highlightBlue = Color(0xFF00BCD4);
+  static const Color primaryMessage = Color(0xFF4A6CF7);
+  static const Color secondaryMessage = Color(0xFF4CAF50);
+  static const Color appBarBackground = Color(0xFFE0E0E0);
+  static const Color sendButton = Color(0xFF4A6CF7);
+  static const Color icongrayy = Color.fromARGB(255, 54, 53, 53);
+  static const Color buttonDefault = Color(0xFFB0B0B0);
+  static const Color buttonHover = Color(0xFF89B658);
+  static const Color buttonDisabled = Color(0xFF757575);
 }
