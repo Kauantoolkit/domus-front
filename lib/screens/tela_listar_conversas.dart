@@ -24,17 +24,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   List<Chat> _filteredUsers = [];
   final TextEditingController _searchController = TextEditingController();
   bool _isHovered = false;
-
-  void _handleLogout() async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('authToken');
-      if (mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (Route<dynamic> route) => false,
-        );
-      }
-    }
+  
 
   @override
   void initState() {
