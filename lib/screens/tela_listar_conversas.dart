@@ -5,8 +5,6 @@ import 'package:my_new_app/models/chat.dart';
 import 'tela_login.dart';
 import 'tela_conversa.dart';
 import '../utils/app_colors.dart';
-import 'tela_editar_perfil.dart';
-import '../models/user.dart';
 import './contact/tela_adicionar_contato.dart';
 import '../components/header.dart';
 import '../components/footer.dart';
@@ -191,12 +189,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         : "Visto por último ontem";
 
                     return ListTile(
-                      onTap: () {
-                        Navigator.of(context).push(
+                      onTap: () async {
+                        final result = await Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => ChatScreen(chatUser: user),
                           ),
                         );
+
+                        if (result == true) {
+                          _loadChats();
+                        }
                       },
                       leading: CircleAvatar(
                         radius: 22,

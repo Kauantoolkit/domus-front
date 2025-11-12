@@ -23,4 +23,16 @@ class Chat {
       urlFotoPerfil: url,
     );
   }
+
+  Chat copyWith({
+    int? id,
+    User? otherUser,
+    String? urlFotoPerfil,
+  }) {
+    return Chat(
+      id: id ?? this.id,
+      otherUser: otherUser ?? this.otherUser,
+      urlFotoPerfil: urlFotoPerfil ?? this.urlFotoPerfil,
+    );
+  }
 }
