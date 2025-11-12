@@ -315,7 +315,7 @@ Widget _buildInputArea() {
                 onPressed: () => _showEmojiPicker(context, provider),
                 icon: Icon(
                   Icons.emoji_emotions,
-                  color: AppColors.icon,
+                  color: AppColors.onBackground,
                   size: 24,
                 ),
               ),
