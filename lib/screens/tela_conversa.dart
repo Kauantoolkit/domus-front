@@ -5,6 +5,8 @@ import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'package:my_new_app/models/message.dart';
 import 'package:my_new_app/providers/chat_provider.dart';
+import 'package:my_new_app/screens/edit_contact_screen.dart';
+import 'package:my_new_app/screens/tela_listar_conversas.dart';
 
 
 class ChatScreen extends StatelessWidget {
@@ -35,17 +37,26 @@ class ChatScreen extends StatelessWidget {
                       color: AppColors.inputLabel,
                       size: 18,
                     ),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => Navigator.pop(context, true),
                   ),
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundImage: NetworkImage(
-                      chatUser.otherUser.urlFotoPerfil,
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => EditContactScreen(chatUser: chatUser),
+                        ),
+                      );
+                    },
+                    child: CircleAvatar(
+                      radius: 14,
+                      backgroundImage: NetworkImage(
+                        chatUser.otherUser.urlFotoPerfil,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Image.asset('assets/images/logo.png', height: 36),
-                  const Spacer(flex: 2), 
+                  const SizedBox(width: 10),
+                  Text(chatUser.otherUser.nome),
                 ],
               ),
             ),

@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../models/user.dart';
 import '../utils/app_colors.dart';
 import '../components/footer.dart';
+import '../components/header.dart';
 
 class UpdateUserScreen extends StatefulWidget {
   final ApiService apiService;
@@ -87,12 +88,10 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF424242),
-      appBar: AppBar(
+      appBar: Header(
+        type: HeaderType.appBar,
+        height: 56,
         backgroundColor: AppColors.background,
-        centerTitle: true,
-        automaticallyImplyLeading: false,
-        elevation: 0,
-        title: Image.asset("assets/images/logo.png", height: 30),
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24.0),

@@ -5,9 +5,8 @@ import 'package:my_new_app/models/chat.dart';
 import 'tela_login.dart';
 import 'tela_conversa.dart';
 import '../utils/app_colors.dart';
-import 'tela_editar_perfil.dart';
-import '../models/user.dart';
 import './contact/tela_adicionar_contato.dart';
+import '../components/header.dart';
 import '../components/footer.dart';
 
 class ChatListScreen extends StatefulWidget {
@@ -83,13 +82,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(50),
-        child: Container(
-          color: AppColors.background,
-          alignment: Alignment.center,
-          child: Image.asset("assets/images/logo.png", height: 30),
-        ),
+      appBar: Header(
+        type: HeaderType.simple,
+        height: 50,
+        backgroundColor: AppColors.background,
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,12 +189,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         : "Visto por último ontem";
 
                     return ListTile(
-                      onTap: () {
-                        Navigator.of(context).push(
+                      onTap: () async {
+                        final result = await Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => ChatScreen(chatUser: user),
                           ),
                         );
+
+                        if (result == true) {
+                          _loadChats();
+                        }
                       },
                       leading: CircleAvatar(
                         radius: 22,
