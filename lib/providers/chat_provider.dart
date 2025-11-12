@@ -93,14 +93,11 @@ class ChatProvider with ChangeNotifier {
       List<Message> cachedMessages;
       
       if (_chatId != null && _chatId! > 0) {
-        print('🟢 CACHE: Carregando mensagens por chatId: $_chatId');
         cachedMessages = await _storageService.getChatMessages(_chatId!);
       } else {
-        print('🟡 CACHE: Carregando mensagens por userId: $_otherUserId (OFFLINE)');
         cachedMessages = await _storageService.getChatMessagesByUserId(_otherUserId);
       }
       
-      print('📱 CACHE: ${cachedMessages.length} mensagens carregadas do cache');
       _messages.clear();
       _messages.addAll(cachedMessages);
       _sortMessages();

@@ -183,8 +183,6 @@ class ChatStorageService {
     try {
       final db = await database;
       
-      print('🗄️ DATABASE: Buscando mensagens para userId: $userId');
-      
       final results = await db.query(
         'chat_messages',
         where: 'sender_id = ? OR receiver_id = ?',
@@ -192,8 +190,6 @@ class ChatStorageService {
         orderBy: 'timestamp DESC',
         limit: 100,
       );
-      
-      print('🗄️ DATABASE: ${results.length} mensagens encontradas no banco');
       
       return results.map((map) => Message(
         id: map['id'] as int?,
@@ -208,8 +204,7 @@ class ChatStorageService {
         urlFotoPerfil: map['url_foto_perfil'] as String?,
       )).toList();
     } catch (e) {
-      print('❌ DATABASE: Erro ao buscar mensagens: $e');
-      return [];
+      throw Exception('Erro ao buscar mensagens: $e');
     }
   }
 
