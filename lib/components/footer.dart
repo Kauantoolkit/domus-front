@@ -16,14 +16,9 @@ class Footer extends StatelessWidget {
   Future<void> _logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-
-    
-    if (context.mounted) {
-    Navigator.of(context).pushAndRemoveUntil(
-     MaterialPageRoute(builder: (_) => const LoginScreen()),
-    (Route<dynamic> route) => false, 
-     );
-    }
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
   }
 
   void _openEditProfile(BuildContext context) {
