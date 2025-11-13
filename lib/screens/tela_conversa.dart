@@ -5,11 +5,27 @@ import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'package:my_new_app/models/message.dart';
 import 'package:my_new_app/providers/chat_provider.dart';
+import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
+import 'package:my_new_app/screens/edit_contact_screen.dart';
 
 
 class ChatScreen extends StatelessWidget {
   final Chat chatUser;
   const ChatScreen({super.key, required this.chatUser});
+
+  void _showEmojiPicker(BuildContext context, ChatProvider provider) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => EmojiPicker(
+        onEmojiSelected: (category, emoji) {
+          provider.messageController.text += emoji.emoji;
+        },
+        config: Config(
+          checkPlatformCompatibility: true,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,18 +51,26 @@ class ChatScreen extends StatelessWidget {
                       color: AppColors.inputLabel,
                       size: 18,
                     ),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => Navigator.pop(context, true),
                   ),
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundImage: NetworkImage(
-                      chatUser.otherUser.urlFotoPerfil,
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => EditContactScreen(chatUser: chatUser),
+                        ),
+                      );
+                    },
+                    child: CircleAvatar(
+                      radius: 14,
+                      backgroundImage: NetworkImage(
+                        chatUser.otherUser.urlFotoPerfil,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Image.asset('assets/images/logo.png', height: 36),
-                  const Spacer(),
-                  const SizedBox(width: 48), 
+                  const SizedBox(width: 10),
+                  Text(chatUser.otherUser.nome),
                 ],
               ),
             ),
@@ -287,6 +311,14 @@ Widget _buildInputArea() {
           ),
           child: Row(
             children: [
+              IconButton(
+                onPressed: () => _showEmojiPicker(context, provider),
+                icon: Icon(
+                  Icons.emoji_emotions,
+                  color: AppColors.onBackground,
+                  size: 24,
+                ),
+              ),
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(

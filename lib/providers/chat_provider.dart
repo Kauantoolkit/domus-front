@@ -89,10 +89,15 @@ class ChatProvider with ChangeNotifier {
   }
 
   Future<void> _loadCachedMessages() async {
-    if (_chatId == null) return;
-
     try {
-      final cachedMessages = await _storageService.getChatMessages(_chatId!);
+      List<Message> cachedMessages;
+      
+      if (_chatId != null && _chatId! > 0) {
+        cachedMessages = await _storageService.getChatMessages(_chatId!);
+      } else {
+        cachedMessages = await _storageService.getChatMessagesByUserId(_otherUserId);
+      }
+      
       _messages.clear();
       _messages.addAll(cachedMessages);
       _sortMessages();

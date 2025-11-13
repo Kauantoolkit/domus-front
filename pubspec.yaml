@@ -27,6 +27,7 @@ dependencies:
   stomp_dart_client: ^1.0.2
   dio: ^5.3.3
   cupertino_icons: ^1.0.8
+  emoji_picker_flutter: ^1.6.3
   
 
 dev_dependencies:

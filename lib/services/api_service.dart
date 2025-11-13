@@ -1,7 +1,5 @@
 // Arquivo: lib/services/api_service.dart
 
-import 'dart:ffi';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:my_new_app/models/chat.dart';
@@ -343,6 +341,65 @@ class ApiService extends ChangeNotifier {
     } on DioException catch (e) {
       throw Exception(
         'Erro na requisição: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>?> getContactDetailsByUserId(String userId) async {
+    if (!_isInitialized) {
+      await _initialize();
+    }
+
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/v1/contatos/usuario/$userId'; 
+    try {
+      final response = await _dio.get(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        return response.data as Map<String, dynamic>;
+      } else {
+        return null;
+      }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        return null;
+      }
+      throw Exception('Falha ao carregar contato: ${e.response?.statusCode}');
+    }
+  }
+
+  Future<Map<String, dynamic>> updateContact(String userId, Map<String, dynamic> contactData) async {
+    if (!_isInitialized) {
+      await _initialize();
+    }
+
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/v1/contatos/usuario/$userId';
+    try {
+      final response = await _dio.put(
+        url,
+        data: contactData,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        fetchChats();
+        return response.data;
+      } else {
+        throw Exception('Falha ao atualizar contato: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro ao atualizar contato: ${e.response?.data?['message'] ?? e.message}',
       );
     }
   }
