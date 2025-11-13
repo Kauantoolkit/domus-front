@@ -22,6 +22,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   List<Chat> _filteredUsers = [];
   final TextEditingController _searchController = TextEditingController();
   bool _isHovered = false;
+  
 
   @override
   void initState() {
@@ -205,14 +206,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         backgroundColor: AppColors.icon,
                         backgroundImage:
                             user.otherUser.urlFotoPerfil != null &&
-                                user.otherUser.urlFotoPerfil!.isNotEmpty
-                            ? NetworkImage(user.otherUser.urlFotoPerfil!)
-                            : null,
+                                    user.otherUser.urlFotoPerfil!.isNotEmpty
+                                ? NetworkImage(user.otherUser.urlFotoPerfil!)
+                                : null,
                         child:
                             user.otherUser.urlFotoPerfil == null ||
-                                user.otherUser.urlFotoPerfil!.isEmpty
-                            ? Image.asset("assets/avatar.png")
-                            : null,
+                                    user.otherUser.urlFotoPerfil!.isEmpty
+                                ? Image.asset("assets/avatar.png")
+                                : null,
                       ),
                       title: Text(
                         user.otherUser.nome,
@@ -237,16 +238,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
       ),
       bottomNavigationBar: Footer(
         currentIndex: 1,
-        onTap: (index) {
-          if (index == 0) {
-            Navigator.pushNamed(context, "/perfil");
-          } else if (index == 1) {
-          } else if (index == 2) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const LoginScreen()),
-            );
-          }
-        },
       ),
     );
   }
