@@ -5,13 +5,27 @@ import 'package:my_new_app/utils/app_colors.dart';
 import 'package:my_new_app/models/chat.dart';
 import 'package:my_new_app/models/message.dart';
 import 'package:my_new_app/providers/chat_provider.dart';
+import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:my_new_app/screens/edit_contact_screen.dart';
-import 'package:my_new_app/screens/tela_listar_conversas.dart';
 
 
 class ChatScreen extends StatelessWidget {
   final Chat chatUser;
   const ChatScreen({super.key, required this.chatUser});
+
+  void _showEmojiPicker(BuildContext context, ChatProvider provider) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => EmojiPicker(
+        onEmojiSelected: (category, emoji) {
+          provider.messageController.text += emoji.emoji;
+        },
+        config: Config(
+          checkPlatformCompatibility: true,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -297,6 +311,14 @@ Widget _buildInputArea() {
           ),
           child: Row(
             children: [
+              IconButton(
+                onPressed: () => _showEmojiPicker(context, provider),
+                icon: Icon(
+                  Icons.emoji_emotions,
+                  color: AppColors.onBackground,
+                  size: 24,
+                ),
+              ),
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
