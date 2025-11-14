@@ -3,6 +3,7 @@ import 'package:my_new_app/models/chat.dart';
 import '../../utils/app_colors.dart';
 import '../../services/api_service.dart';
 import '../../components/footer.dart';
+import 'package:my_new_app/models/user.dart';
 import '../../components/header.dart';
 import 'package:my_new_app/screens/tela_listar_conversas.dart';
 
@@ -43,41 +44,39 @@ class _EditContactScreenState extends State<EditContactScreen> {
       _isLoading = true;
     });
 
-    String userEmail;
-
-    try {
-      userEmail = (widget.chatUser.otherUser as dynamic).email ?? '';
-    } catch (e) {
-      userEmail = '';
-      throw Exception(
-        "AVISO: O objeto chatUser.otherUser não parece ter a propriedade 'email'.",
-      );
-    }
-
     try {
       final contactDetails = await ApiService().getContactDetailsByUserId(
         widget.chatUser.otherUser.id.toString(),
       );
 
       if (contactDetails != null) {
-        _nomeController.text =
-            contactDetails['nome'] ?? widget.chatUser.otherUser.nome;
+        _nomeController.text = contactDetails['nome'] ?? '';
         _sobrenomeController.text = contactDetails['sobrenome'] ?? '';
-        _emailController.text = contactDetails['email'] ?? userEmail;
+        _emailController.text = contactDetails['email'] ?? '';
       } else {
-        _nomeController.text = widget.chatUser.otherUser.nome;
+        final User baseUser = await ApiService().fetchUserById(
+          widget.chatUser.otherUser.id.toString(),
+        );
+
+        _nomeController.text = baseUser.nome;
         _sobrenomeController.text = '';
-        _emailController.text = userEmail;
+
+        _emailController.text = baseUser.email ?? '';
       }
     } catch (e) {
       _nomeController.text = widget.chatUser.otherUser.nome;
       _sobrenomeController.text = '';
-      _emailController.text = userEmail;
+
+      try {
+        _emailController.text = widget.chatUser.otherUser.email ?? '';
+      } catch (e) {
+        _emailController.text = '';
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao carregar dados do contato: ${e.toString()}'),
+            content: Text('Erro ao carregar dados: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -92,49 +91,52 @@ class _EditContactScreenState extends State<EditContactScreen> {
   }
 
   Future<void> _atualizarDados() async {
-  if (!_formKey.currentState!.validate()) {
-    return;
-  }
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
 
-  setState(() {
-    _isSaving = true;
-  });
-
-  try {
-    await ApiService()
-        .updateContact(widget.chatUser.otherUser.id.toString(), {
-      'nome': _nomeController.text,
-      'sobrenome': _sobrenomeController.text,
-      'email': _emailController.text,
+    setState(() {
+      _isSaving = true;
     });
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Contato atualizado com sucesso!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+    try {
+      await ApiService()
+          .updateContact(widget.chatUser.otherUser.id.toString(), {
+            'nome': _nomeController.text,
+            'sobrenome': _sobrenomeController.text,
+            'email': _emailController.text,
+          });
 
-      Navigator.push(context, MaterialPageRoute(builder: (context) => ChatListScreen()));
-    }
-  } catch (e) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erro ao atualizar contato: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  } finally {
-    if (mounted) {
-      setState(() {
-        _isSaving = false;
-      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Contato atualizado com sucesso!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ChatListScreen()),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Erro ao atualizar contato: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
   }
-}
 
   @override
   Widget build(BuildContext context) {
