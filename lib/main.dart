@@ -57,6 +57,7 @@ class MyApp extends StatelessWidget {
       builder: (context, apiService, child) {
         final bool isLoggedIn = apiService.getAuthToken() != null;
         return MaterialApp(
+          debugShowCheckedModeBanner: false,
           title: 'Flutter Chat Demo',
           theme: ThemeData(
             primarySwatch: Colors.blue,
