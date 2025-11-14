@@ -407,4 +407,31 @@ class ApiService extends ChangeNotifier {
       );
     }
   }
+
+  Future<User> fetchUserById(String userId) async {
+    if (!_isInitialized) {
+      await _initialize();
+    }
+    if (_authToken == null) {
+      throw Exception('Token de autenticação não encontrado.');
+    }
+
+    final url = '$_baseUrl/users/$userId'; 
+    try {
+      final response = await _dio.get(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $_authToken'}),
+      );
+
+      if (response.statusCode == 200) {
+        return User.fromJson(response.data); 
+      } else {
+        throw Exception('Falha ao carregar usuário: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        'Erro na requisição ao buscar usuário: ${e.response?.statusCode ?? 'Desconhecido'}',
+      );
+    }
+  }
 }
