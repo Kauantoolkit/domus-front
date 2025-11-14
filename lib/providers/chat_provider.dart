@@ -68,7 +68,7 @@ class ChatProvider with ChangeNotifier {
       if (_currentUserId == null) {
         throw Exception('Usuário não logado.');
       }
-      
+
       _chatId = await _apiService.getOrCreateChatWithUser(
         otherUserId: _otherUserId,
       );
@@ -80,10 +80,9 @@ class ChatProvider with ChangeNotifier {
 
       _connectToWebSocket();
       _fetchServerMessages();
-
     } catch (e) {
       _chatId = -1;
-      await _loadCachedMessages(); 
+      await _loadCachedMessages();
       _updateConnectionState(ChatConnectionState.offline);
     }
   }
@@ -91,13 +90,15 @@ class ChatProvider with ChangeNotifier {
   Future<void> _loadCachedMessages() async {
     try {
       List<Message> cachedMessages;
-      
+
       if (_chatId != null && _chatId! > 0) {
         cachedMessages = await _storageService.getChatMessages(_chatId!);
       } else {
-        cachedMessages = await _storageService.getChatMessagesByUserId(_otherUserId);
+        cachedMessages = await _storageService.getChatMessagesByUserId(
+          _otherUserId,
+        );
       }
-      
+
       _messages.clear();
       _messages.addAll(cachedMessages);
       _sortMessages();
@@ -112,11 +113,6 @@ class ChatProvider with ChangeNotifier {
       return;
     }
 
-    if (_reconnectAttempts >= _maxReconnectAttempts) {
-      _updateConnectionState(ChatConnectionState.offline);
-      return;
-    }
-
     final authToken = _apiService.getAuthToken();
 
     try {
@@ -124,24 +120,19 @@ class ChatProvider with ChangeNotifier {
         config: StompConfig(
           url: _apiService.getWebSocketUrl(),
           onConnect: (frame) => _onConnect(frame),
-          onWebSocketError: (error) {
-            _handleConnectionError();
-            throw Exception('Erro no WebSocket: $error');
-          },
+          onWebSocketError: (error) {},
           onWebSocketDone: () {
             _handleConnectionError();
           },
           webSocketConnectHeaders: {'Authorization': 'Bearer $authToken'},
           onStompError: (frame) => throw Exception('Erro STOMP: ${frame.body}'),
-          reconnectDelay: const Duration(seconds: 3),
+          reconnectDelay: const Duration(seconds: 5),
         ),
       );
 
       _stompClient?.activate();
-      _reconnectAttempts++;
     } catch (e) {
       _handleConnectionError();
-      throw Exception('Erro ao conectar WebSocket: $e');
     }
   }
 
@@ -188,6 +179,7 @@ class ChatProvider with ChangeNotifier {
       await _sendMessageToServer(temporaryMessage);
     } else {
       await _saveAsPendingMessage(temporaryMessage);
+      _updateMessageStatus(temporaryMessage.localId!, 'error');
       _updateConnectionState(ChatConnectionState.offline);
     }
   }
@@ -210,19 +202,22 @@ class ChatProvider with ChangeNotifier {
   }
 
   Future<void> _sendMessageToServer(Message message) async {
-    try {
-      _updateMessageStatus(message.localId!, 'sending');
+    _updateMessageStatus(message.localId!, 'sending');
 
-      if (_stompClient?.isActive == true) {
+    if (_stompClient?.isActive == true) {
+      try {
         final payload = jsonEncode({
           'conteudo': message.text,
           'localId': message.localId,
         });
 
         _stompClient?.send(destination: '/app/chat/$_chatId', body: payload);
-        return;
-      }
 
+        return;
+      } catch (e) {}
+    }
+
+    try {
       final Message? response = await _apiService.sendMessage(
         chatId: _chatId!,
         messageContent: message.text!,
@@ -237,12 +232,18 @@ class ChatProvider with ChangeNotifier {
 
         _updateMessageInUI(updatedMessage);
         await _saveMessageToCache(updatedMessage);
-
         await _storageService.removePendingMessage(message.localId!);
       }
     } catch (e) {
       await _saveAsPendingMessage(message);
-      _updateMessageStatus(message.localId!, 'error');
+      _updateMessageStatus(
+        message.localId!,
+        'error',
+      ); // 👈 Define status de erro
+
+      if (_chatConnectionState == ChatConnectionState.connected) {
+        _handleConnectionError();
+      }
     }
   }
 
@@ -255,6 +256,7 @@ class ChatProvider with ChangeNotifier {
         chatId: _chatId!,
         content: message.text!,
         timestamp: message.timestamp,
+        senderId: message.senderId,
       );
       _updateMessageStatus(message.localId!, 'pending');
     } catch (e) {
@@ -279,6 +281,7 @@ class ChatProvider with ChangeNotifier {
     try {
       final pendingMessages = await _storageService.getPendingMessages(
         _chatId!,
+        _currentUserId!,
       );
       if (pendingMessages.isEmpty) {
         if (_stompClient?.isActive == true) {
@@ -290,10 +293,7 @@ class ChatProvider with ChangeNotifier {
 
       for (final pending in pendingMessages) {
         final localId = pending['local_id'] as String;
-        _updateMessageStatus(
-          localId,
-          'retrying',
-        );
+        _updateMessageStatus(localId, 'retrying');
       }
 
       for (final pending in pendingMessages) {
@@ -404,17 +404,24 @@ class ChatProvider with ChangeNotifier {
   }
 
   void _handleConnectionError() {
+    if (_chatConnectionState == ChatConnectionState.offline) return;
+
     _updateConnectionState(ChatConnectionState.failed);
+
     _scheduleReconnection();
   }
 
   void _scheduleReconnection() {
     _cancelReconnectTimer();
 
-    if (_reconnectAttempts < _maxReconnectAttempts) {
+    _reconnectAttempts++;
+
+    if (_reconnectAttempts <= _maxReconnectAttempts) {
+      _updateConnectionState(ChatConnectionState.connecting);
+
       _reconnectTimer = Timer(const Duration(seconds: 5), () {
         if (_chatConnectionState != ChatConnectionState.connected) {
-          _connectToWebSocket();
+          _connectToWebSocket(); // Tenta reconectar
         }
       });
     } else {

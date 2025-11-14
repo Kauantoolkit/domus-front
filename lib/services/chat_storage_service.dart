@@ -18,32 +18,55 @@ class ChatStorageService {
   }
 
   Future<Database> _initDatabase() async {
-  try {
-    final supportDirectory = await getApplicationSupportDirectory();
-    final path = join(supportDirectory.path, 'chat_offline.db');
+    try {
+      final supportDirectory = await getApplicationSupportDirectory();
+      final path = join(supportDirectory.path, 'chat_offline.db');
 
-    final db = await openDatabase(
-      path,
-      version: 1,
-      onCreate: _createTables,
-      onOpen: (db) {
-      },
-    );
-    
-    _isInitialized = true;
-    return db;
-  } catch (e) {
-    rethrow;
+      final db = await openDatabase(
+        path,
+        version: 2,
+        onCreate: _createTables,
+        onUpgrade: _upgrade,
+      );
+
+      _isInitialized = true;
+      return db;
+    } catch (e) {
+      // É importante garantir que o banco de dados seja fechado em caso de erro.
+      // O sqflite/sqflite_ffi já faz isso, mas manter o rethrow é o correto.
+      rethrow;
+    }
   }
-}
+
+  // CORREÇÃO: Adicionando verificação para coluna existente antes de alterar.
+  Future<void> _upgrade(Database db, int oldVersion, int newVersion) async {
+    // Lógica para migrar da versão 1 para a versão 2.
+    if (oldVersion < 2) {
+      // 1. Verificar se a coluna 'sender_id' já existe na tabela 'pending_messages'
+      final tableInfo = await db.rawQuery(
+        'PRAGMA table_info(pending_messages)',
+      );
+      final columnExists = tableInfo.any(
+        (column) => column['name'] == 'sender_id',
+      );
+
+      // 2. Adicionar a coluna APENAS se ela não existir
+      if (!columnExists) {
+        await db.execute(
+          'ALTER TABLE pending_messages ADD COLUMN sender_id TEXT',
+        );
+      }
+    }
+    // Se houver futuras migrações (e.g., oldVersion < 3), adicione-as aqui.
+  }
 
   Future<void> _createTables(Database db, int version) async {
-    
     await db.execute('''
       CREATE TABLE IF NOT EXISTS pending_messages(
         local_id TEXT PRIMARY KEY,
         chat_id INTEGER,
         content TEXT,
+        sender_id TEXT,
         timestamp INTEGER,
         retry_count INTEGER DEFAULT 0,
         last_retry INTEGER DEFAULT 0
@@ -53,7 +76,7 @@ class ChatStorageService {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS chat_messages(
         id INTEGER,
-        local_id TEXT PRIMARY KEY, -- << AQUI ESTÁ A CORREÇÃO CRÍTICA
+        local_id TEXT PRIMARY KEY,
         chat_id INTEGER,
         content TEXT,
         sender_id TEXT,
@@ -70,6 +93,7 @@ class ChatStorageService {
       CREATE INDEX IF NOT EXISTS idx_chat_messages_chat_id 
       ON chat_messages(chat_id)
     ''');
+
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_chat_messages_timestamp 
       ON chat_messages(timestamp)
@@ -81,6 +105,7 @@ class ChatStorageService {
     required int chatId,
     required String content,
     required DateTime timestamp,
+    required String senderId,
   }) async {
     try {
       final db = await database;
@@ -88,6 +113,7 @@ class ChatStorageService {
         'local_id': localId,
         'chat_id': chatId,
         'content': content,
+        'sender_id': senderId,
         'timestamp': timestamp.millisecondsSinceEpoch,
         'retry_count': 0,
         'last_retry': 0,
@@ -97,13 +123,16 @@ class ChatStorageService {
     }
   }
 
-  Future<List<Map<String, dynamic>>> getPendingMessages(int chatId) async {
+  Future<List<Map<String, dynamic>>> getPendingMessages(
+    int chatId,
+    String senderId,
+  ) async {
     try {
       final db = await database;
       return await db.query(
         'pending_messages',
-        where: 'chat_id = ?',
-        whereArgs: [chatId],
+        where: 'chat_id = ? AND sender_id = ?',
+        whereArgs: [chatId, senderId],
         orderBy: 'timestamp ASC',
       );
     } catch (e) {
@@ -127,24 +156,20 @@ class ChatStorageService {
   Future<void> saveMessage(Message message, int chatId) async {
     try {
       final db = await database;
-      
-      await db.insert(
-        'chat_messages',
-        {
-          'id': message.id ?? -1,
-          'local_id': message.localId,
-          'chat_id': chatId,
-          'content': message.text ?? '',
-          'sender_id': message.senderId,
-          'sender_name': message.senderName,
-          'receiver_id': message.receiverId,
-          'timestamp': message.timestamp.millisecondsSinceEpoch,
-          'status': message.status ?? 'sent',
-          'is_read': message.isRead ? 1 : 0,
-          'url_foto_perfil': message.urlFotoPerfil,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+
+      await db.insert('chat_messages', {
+        'id': message.id ?? -1,
+        'local_id': message.localId,
+        'chat_id': chatId,
+        'content': message.text ?? '',
+        'sender_id': message.senderId,
+        'sender_name': message.senderName,
+        'receiver_id': message.receiverId,
+        'timestamp': message.timestamp.millisecondsSinceEpoch,
+        'status': message.status ?? 'sent',
+        'is_read': message.isRead ? 1 : 0,
+        'url_foto_perfil': message.urlFotoPerfil,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     } catch (e) {
       throw Exception('Erro ao salvar mensagem no cache: $e');
     }
@@ -153,7 +178,7 @@ class ChatStorageService {
   Future<List<Message>> getChatMessages(int chatId) async {
     try {
       final db = await database;
-      
+
       final results = await db.query(
         'chat_messages',
         where: 'chat_id = ?',
@@ -161,19 +186,25 @@ class ChatStorageService {
         orderBy: 'timestamp DESC',
         limit: 100,
       );
-      
-      return results.map((map) => Message(
-        id: map['id'] as int?,
-        localId: map['local_id'] as String?,
-        text: map['content'] as String?,
-        senderId: map['sender_id'] as String,
-        senderName: map['sender_name'] as String,
-        receiverId: map['receiver_id'] as String,
-        timestamp: DateTime.fromMillisecondsSinceEpoch(map['timestamp'] as int),
-        status: map['status'] as String?,
-        isRead: (map['is_read'] as int) == 1,
-        urlFotoPerfil: map['url_foto_perfil'] as String?,
-      )).toList();
+
+      return results
+          .map(
+            (map) => Message(
+              id: map['id'] as int?,
+              localId: map['local_id'] as String?,
+              text: map['content'] as String?,
+              senderId: map['sender_id'] as String,
+              senderName: map['sender_name'] as String,
+              receiverId: map['receiver_id'] as String,
+              timestamp: DateTime.fromMillisecondsSinceEpoch(
+                map['timestamp'] as int,
+              ),
+              status: map['status'] as String?,
+              isRead: (map['is_read'] as int) == 1,
+              urlFotoPerfil: map['url_foto_perfil'] as String?,
+            ),
+          )
+          .toList();
     } catch (e) {
       return [];
     }
@@ -182,7 +213,7 @@ class ChatStorageService {
   Future<List<Message>> getChatMessagesByUserId(String userId) async {
     try {
       final db = await database;
-      
+
       final results = await db.query(
         'chat_messages',
         where: 'sender_id = ? OR receiver_id = ?',
@@ -190,19 +221,25 @@ class ChatStorageService {
         orderBy: 'timestamp DESC',
         limit: 100,
       );
-      
-      return results.map((map) => Message(
-        id: map['id'] as int?,
-        localId: map['local_id'] as String?,
-        text: map['content'] as String?,
-        senderId: map['sender_id'] as String,
-        senderName: map['sender_name'] as String,
-        receiverId: map['receiver_id'] as String,
-        timestamp: DateTime.fromMillisecondsSinceEpoch(map['timestamp'] as int),
-        status: map['status'] as String?,
-        isRead: (map['is_read'] as int) == 1,
-        urlFotoPerfil: map['url_foto_perfil'] as String?,
-      )).toList();
+
+      return results
+          .map(
+            (map) => Message(
+              id: map['id'] as int?,
+              localId: map['local_id'] as String?,
+              text: map['content'] as String?,
+              senderId: map['sender_id'] as String,
+              senderName: map['sender_name'] as String,
+              receiverId: map['receiver_id'] as String,
+              timestamp: DateTime.fromMillisecondsSinceEpoch(
+                map['timestamp'] as int,
+              ),
+              status: map['status'] as String?,
+              isRead: (map['is_read'] as int) == 1,
+              urlFotoPerfil: map['url_foto_perfil'] as String?,
+            ),
+          )
+          .toList();
     } catch (e) {
       throw Exception('Erro ao buscar mensagens: $e');
     }
@@ -211,15 +248,12 @@ class ChatStorageService {
   Future<void> updateMessageStatus(String localId, String status) async {
     try {
       final db = await database;
-      final result = await db.update(
+      await db.update(
         'chat_messages',
         {'status': status},
         where: 'local_id = ?',
         whereArgs: [localId],
       );
-      
-      if (result > 0) {
-      }
     } catch (e) {
       throw Exception('Erro ao atualizar status: $e');
     }

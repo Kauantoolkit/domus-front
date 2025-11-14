@@ -136,7 +136,9 @@ class ApiService extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> adicionarContato(Map<String, dynamic> contatoData) async {
+  Future<Map<String, dynamic>> adicionarContato(
+    Map<String, dynamic> contatoData,
+  ) async {
     if (!_isInitialized) {
       await _initialize();
     }
@@ -284,8 +286,7 @@ class ApiService extends ChangeNotifier {
     final body = {
       if (nome != null) 'nome': nome,
       if (email != null) 'email': email,
-      if (fotoBase64 != null)
-        'fotoBase64': fotoBase64,
+      if (fotoBase64 != null) 'fotoBase64': fotoBase64,
     };
 
     try {
@@ -313,7 +314,7 @@ class ApiService extends ChangeNotifier {
       );
     }
   }
-  
+
   Future<User> fetchCurrentUser() async {
     if (_authToken == null) {
       throw Exception('Token de autenticação não encontrado.');
@@ -354,7 +355,7 @@ class ApiService extends ChangeNotifier {
       throw Exception('Token de autenticação não encontrado.');
     }
 
-    final url = '$_baseUrl/v1/contatos/usuario/$userId'; 
+    final url = '$_baseUrl/v1/contatos/usuario/$userId';
     try {
       final response = await _dio.get(
         url,
@@ -374,7 +375,10 @@ class ApiService extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> updateContact(String userId, Map<String, dynamic> contactData) async {
+  Future<Map<String, dynamic>> updateContact(
+    String userId,
+    Map<String, dynamic> contactData,
+  ) async {
     if (!_isInitialized) {
       await _initialize();
     }
