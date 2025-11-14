@@ -8,40 +8,60 @@ import 'package:my_new_app/providers/chat_provider.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:my_new_app/screens/edit_contact_screen.dart';
 
-
-class ChatScreen extends StatelessWidget {
+class ChatScreen extends StatefulWidget {
   final Chat chatUser;
   const ChatScreen({super.key, required this.chatUser});
 
-  void _showEmojiPicker(BuildContext context, ChatProvider provider) {
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  late ChatProvider _chatProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    // 1. Cria a instância do ChatProvider UMA ÚNICA VEZ
+    _chatProvider = ChatProvider(
+      apiService: Provider.of<ApiService>(context, listen: false),
+      otherUserId: widget.chatUser.otherUser.id.toString(),
+    );
+
+    // 2. 💡 CORREÇÃO: Inicia a lógica de chat/conexão imediatamente
+    _chatProvider.initializeChat();
+  }
+
+  @override
+  void dispose() {
+    // Garante que o dispose do Provider seja chamado (e o STOMPClient desativado)
+    _chatProvider.dispose();
+    super.dispose();
+  }
+
+  void _showEmojiPicker(BuildContext context) {
     showModalBottomSheet(
       context: context,
       builder: (context) => EmojiPicker(
         onEmojiSelected: (category, emoji) {
-          provider.messageController.text += emoji.emoji;
+          _chatProvider.messageController.text += emoji.emoji;
         },
-        config: Config(
-          checkPlatformCompatibility: true,
-        ),
+        config: const Config(checkPlatformCompatibility: true),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => ChatProvider(
-        apiService: Provider.of<ApiService>(context, listen: false),
-        otherUserId: chatUser.otherUser.id.toString(),
-      ),
+    // Fornece a instância única e controlada do Provider
+    return ChangeNotifierProvider<ChatProvider>.value(
+      value: _chatProvider,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: PreferredSize(
           preferredSize: const Size.fromHeight(80),
           child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.appBarBackground,
-            ),
+            decoration: const BoxDecoration(color: AppColors.appBarBackground),
             child: SafeArea(
               child: Row(
                 children: [
@@ -58,19 +78,20 @@ class ChatScreen extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => EditContactScreen(chatUser: chatUser),
+                          builder: (context) =>
+                              EditContactScreen(chatUser: widget.chatUser),
                         ),
                       );
                     },
                     child: CircleAvatar(
                       radius: 14,
                       backgroundImage: NetworkImage(
-                        chatUser.otherUser.urlFotoPerfil,
+                        widget.chatUser.otherUser.urlFotoPerfil,
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(chatUser.otherUser.nome),
+                  Text(widget.chatUser.otherUser.nome),
                 ],
               ),
             ),
@@ -82,7 +103,8 @@ class ChatScreen extends StatelessWidget {
             Expanded(
               child: Consumer<ChatProvider>(
                 builder: (context, provider, child) {
-                  if (provider.isLoadingOldMessages && provider.messages.isEmpty) {
+                  if (provider.isLoadingOldMessages &&
+                      provider.messages.isEmpty) {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (provider.messages.isEmpty) {
@@ -108,7 +130,7 @@ class ChatScreen extends StatelessWidget {
     return Consumer<ChatProvider>(
       builder: (context, provider, child) {
         final state = provider.chatConnectionState;
-        
+
         if (state == ChatConnectionState.syncing) {
           return Container(
             color: Colors.blue[50],
@@ -116,7 +138,7 @@ class ChatScreen extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SizedBox(
+                const SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
@@ -130,14 +152,14 @@ class ChatScreen extends StatelessWidget {
             ),
           );
         }
-        
+
         if (state == ChatConnectionState.connecting) {
           return LinearProgressIndicator(
             backgroundColor: Colors.grey[300],
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
+            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accent),
           );
         }
-        
+
         if (state == ChatConnectionState.failed) {
           return Container(
             color: Colors.red[50],
@@ -155,7 +177,7 @@ class ChatScreen extends StatelessWidget {
             ),
           );
         }
-        
+
         return const SizedBox.shrink();
       },
     );
@@ -172,8 +194,9 @@ class ChatScreen extends StatelessWidget {
         final bool isMe = message.senderId == provider.currentUserId;
 
         return Row(
-          mainAxisAlignment:
-              isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+          mainAxisAlignment: isMe
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (!isMe)
@@ -182,7 +205,7 @@ class ChatScreen extends StatelessWidget {
                 child: CircleAvatar(
                   radius: 14,
                   backgroundImage: NetworkImage(
-                    chatUser.otherUser.urlFotoPerfil,
+                    widget.chatUser.otherUser.urlFotoPerfil,
                   ),
                 ),
               ),
@@ -230,90 +253,92 @@ class ChatScreen extends StatelessWidget {
   }
 
   Widget _buildMessageStatus(Message message) {
-  final status = message.status ?? 'sent';
-  IconData icon;
-  Color color;
+    final status = message.status ?? 'sent';
+    IconData icon;
+    Color color;
 
-  switch (status) {
-    case 'sending':
-      icon = Icons.access_time;
-      color = Colors.orange;
-      break;
-    case 'error':
-      icon = Icons.error_outline;
-      color = Colors.red;
-      break;
-    case 'sent':
-      icon = Icons.check;
-      color = const Color.fromARGB(255, 165, 233, 167);
-      break;
-    case 'retrying':
-      icon = Icons.sync;
-      color = Colors.blue;
-      break;
-    default:
-      icon = Icons.check;
-      color = Colors.grey;
-  }
-  
-  return Padding(
-    padding: const EdgeInsets.only(top: 4.0),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        Text(
-          _getStatusText(status),
-          style: TextStyle(fontSize: 10, color: color),
-        ),
-        const SizedBox(width: 4),
-        Icon(icon, size: 12, color: color),
-      ],
-    ),
-  );
-}
+    switch (status) {
+      case 'sending':
+        icon = Icons.access_time;
+        color = Colors.orange;
+        break;
+      case 'error':
+        icon = Icons.error_outline;
+        color = Colors.red;
+        break;
+      case 'sent':
+        icon = Icons.check;
+        color = const Color.fromARGB(255, 165, 233, 167);
+        break;
+      case 'retrying':
+        icon = Icons.sync;
+        color = Colors.blue;
+        break;
+      default:
+        icon = Icons.check;
+        color = Colors.grey;
+    }
 
-String _getStatusText(String status) {
-  switch (status) {
-    case 'sending': return 'Enviando...';
-    case 'retrying': return 'Sincronizando...';
-    case 'error': return 'Erro';
-    case 'sent': return 'Enviada';
-    default: return 'Enviada';
+    return Padding(
+      padding: const EdgeInsets.only(top: 4.0),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text(
+            _getStatusText(status),
+            style: TextStyle(fontSize: 10, color: color),
+          ),
+          const SizedBox(width: 4),
+          Icon(icon, size: 12, color: color),
+        ],
+      ),
+    );
   }
-}
+
+  String _getStatusText(String status) {
+    switch (status) {
+      case 'sending':
+        return 'Enviando...';
+      case 'retrying':
+        return 'Sincronizando...';
+      case 'error':
+        return 'Erro';
+      case 'sent':
+        return 'Enviada';
+      default:
+        return 'Enviada';
+    }
+  }
 
   String _getInputHintText(ChatConnectionState state) {
-  switch (state) {
-    case ChatConnectionState.connected:
-    case ChatConnectionState.syncing:
-      return 'Digite uma mensagem...';
-    case ChatConnectionState.offline:
-    case ChatConnectionState.failed:
-      return 'Você está offline. As mensagens serão enviadas depois.';
-    case ChatConnectionState.connecting:
-      return 'Conectando ao servidor...';
-    default:
-      return 'Carregando...';
+    switch (state) {
+      case ChatConnectionState.connected:
+      case ChatConnectionState.syncing:
+        return 'Digite uma mensagem...';
+      case ChatConnectionState.offline:
+      case ChatConnectionState.failed:
+        return 'Você está offline. As mensagens serão enviadas depois.';
+      case ChatConnectionState.connecting:
+        return 'Conectando ao servidor...';
+      default:
+        return 'Carregando...';
+    }
   }
-}
 
-Widget _buildInputArea() {
-  return Consumer<ChatProvider>(
-    builder: (context, provider, child) {
+  Widget _buildInputArea() {
+    return Consumer<ChatProvider>(
+      builder: (context, provider, child) {
         final state = provider.chatConnectionState;
-        const bool isEnabled = true; 
+        const bool isEnabled = true;
 
         return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12.0,
-            vertical: 8.0,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
           child: Row(
             children: [
               IconButton(
-                onPressed: () => _showEmojiPicker(context, provider),
-                icon: Icon(
+                onPressed: () => _showEmojiPicker(context),
+                icon: const Icon(
                   Icons.emoji_emotions,
                   color: AppColors.onBackground,
                   size: 24,
@@ -327,7 +352,10 @@ Widget _buildInputArea() {
                   ),
                   child: TextField(
                     controller: provider.messageController,
-                    style: const TextStyle(fontSize: 16, color: Color.fromARGB(255, 27, 24, 24)),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: Color.fromARGB(255, 27, 24, 24),
+                    ),
                     enabled: isEnabled,
                     decoration: InputDecoration(
                       hintText: _getInputHintText(state),
@@ -349,9 +377,7 @@ Widget _buildInputArea() {
               const SizedBox(width: 10),
               SendButton(
                 enabled: provider.isMessageNotEmpty,
-                onTap: provider.isMessageNotEmpty
-                    ? provider.sendMessage
-                    : null,
+                onTap: provider.isMessageNotEmpty ? provider.sendMessage : null,
               ),
             ],
           ),
@@ -360,7 +386,6 @@ Widget _buildInputArea() {
     );
   }
 }
-
 
 class SendButton extends StatefulWidget {
   final bool enabled;
@@ -401,8 +426,9 @@ class _SendButtonState extends State<SendButton> {
         duration: const Duration(milliseconds: 100),
         curve: Curves.easeInOut,
         child: CircleAvatar(
-          backgroundColor:
-              widget.enabled ? AppColors.icongrayy : AppColors.iconGray,
+          backgroundColor: widget.enabled
+              ? AppColors.icongrayy
+              : AppColors.iconGray,
           radius: 24,
           child: const Icon(Icons.send, color: AppColors.onBackground),
         ),

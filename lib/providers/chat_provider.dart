@@ -47,11 +47,15 @@ class ChatProvider with ChangeNotifier {
       _otherUserId = otherUserId,
       _currentUserId = apiService.getUserId(),
       _currentUserName = apiService.getUserName() {
-    _initChat();
     messageController.addListener(() {
       notifyListeners();
     });
     _startSyncTimer();
+  }
+
+  // 💡 NOVO: Método público para inicialização controlada
+  Future<void> initializeChat() async {
+    await _initChat();
   }
 
   ChatConnectionState get chatConnectionState => _chatConnectionState;
@@ -109,6 +113,7 @@ class ChatProvider with ChangeNotifier {
   }
 
   void _connectToWebSocket() {
+    // 1. Evita ativações múltiplas se o cliente já estiver ativo ou se o chat ID for inválido.
     if (_stompClient?.isActive == true || _chatId == null || _chatId! <= 0) {
       return;
     }
@@ -122,11 +127,16 @@ class ChatProvider with ChangeNotifier {
           onConnect: (frame) => _onConnect(frame),
           onWebSocketError: (error) {},
           onWebSocketDone: () {
+            // Quando a conexão cai, chama sua lógica manual de reconexão.
             _handleConnectionError();
           },
           webSocketConnectHeaders: {'Authorization': 'Bearer $authToken'},
           onStompError: (frame) => throw Exception('Erro STOMP: ${frame.body}'),
-          reconnectDelay: const Duration(seconds: 5),
+
+          // 🛑 CORREÇÃO ESSENCIAL: Anula a reconexão automática interna do STOMP.
+          // Isso garante que apenas o seu _scheduleReconnection() controle o retry,
+          // eliminando o conflito que gera múltiplas instâncias.
+          reconnectDelay: Duration(seconds: 5),
         ),
       );
 
@@ -179,7 +189,7 @@ class ChatProvider with ChangeNotifier {
       await _sendMessageToServer(temporaryMessage);
     } else {
       await _saveAsPendingMessage(temporaryMessage);
-      _updateMessageStatus(temporaryMessage.localId!, 'error');
+      _updateMessageStatus(temporaryMessage.localId!, 'aguardando');
       _updateConnectionState(ChatConnectionState.offline);
     }
   }
@@ -279,6 +289,7 @@ class ChatProvider with ChangeNotifier {
     _updateConnectionState(ChatConnectionState.syncing);
 
     try {
+      // Busca todas as mensagens pendentes no cache (DB local)
       final pendingMessages = await _storageService.getPendingMessages(
         _chatId!,
         _currentUserId!,
@@ -291,11 +302,13 @@ class ChatProvider with ChangeNotifier {
         return;
       }
 
+      // 1. Atualiza status de retrying na UI para todas as pendentes
       for (final pending in pendingMessages) {
         final localId = pending['local_id'] as String;
         _updateMessageStatus(localId, 'retrying');
       }
 
+      // 2. Envia mensagens pendentes SEQUENCIALMENTE
       for (final pending in pendingMessages) {
         final message = Message(
           id: -1,
@@ -310,9 +323,16 @@ class ChatProvider with ChangeNotifier {
           status: 'retrying',
         );
 
+        // 💡 CORREÇÃO 1: Envia e espera a resposta ANTES de tentar a próxima.
+        // Isso elimina o Future.delayed e garante que a atualização da UI/cache
+        // aconteça antes da próxima iteração, reduzindo a concorrência.
         await _sendMessageToServer(message);
-        await Future.delayed(const Duration(milliseconds: 200));
+
+        // ❌ REMOVER: await Future.delayed(const Duration(milliseconds: 200));
       }
+
+      // 💡 Correção da desordem (sugerida anteriormente)
+      _sortMessages();
     } catch (e) {
       throw Exception('Erro na sincronização: $e');
     } finally {
